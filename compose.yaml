@@ -1,24 +1,20 @@
-# При готовом DNS и открытых портах 80 и 443 — DOMAIN=game.example.org docker compose up -d --build
+# Dokploy сам поднимает Traefik и выпускает HTTPS-сертификат (Let's Encrypt),
+# поэтому Caddy из compose убран. Задайте домен в UI Dokploy:
+#   Compose -> Domains -> Service: game, Container Port: 3000, Path: /, HTTPS: on
 services:
   game:
     build: .
     restart: unless-stopped
     read_only: true
     security_opt: ["no-new-privileges:true"]
-  https:
-    image: caddy:2-alpine
-    restart: unless-stopped
-    depends_on: [game]
     environment:
-      DOMAIN: ${DOMAIN:?Set DOMAIN to the public hostname}
-      BACKEND: game:3000
-    ports:
-      - "80:80"
-      - "443:443"
-    volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - certificates:/data
-      - config:/config
-volumes:
-  certificates:
-  config:
+      HOST: 0.0.0.0
+      PORT: 3000
+    expose:
+      - "3000"
+    networks:
+      - dokploy-network
+
+networks:
+  dokploy-network:
+    external: true
