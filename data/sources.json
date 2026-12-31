@@ -1,0 +1,27 @@
+{
+  "world-*.pack": {
+    "source": "NASA Earth Observatory, Blue Marble Next Generation. Base Map with Topography and Bathymetry, January, April, July and October 2004",
+    "url": "https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography-bathymetry/",
+    "format": "Plate carrée, пиксельные уровни от 640 × 320 до 10 240 × 5 120, размер фрагмента 640 × 640"
+  },
+  "art.pack": {
+    "source": "The Cleveland Museum of Art, Open Access. Идентификаторы произведений, авторы, названия и ссылки на музейные карточки в gallery.json",
+    "license": "CC0 1.0",
+    "url": "https://www.clevelandart.org/open-access"
+  },
+  "cities.txt, public/world.txt, public/russia.js": {
+    "source": "Natural Earth, Populated Places 1:10m, Admin 0 at 1:110m, Admin 1 at 1:10m",
+    "license": "Public domain",
+    "url": "https://www.naturalearthdata.com/"
+  },
+  "landmarks.txt": {
+    "source": "Wikidata, P625. Координаты ориентиров",
+    "license": "CC0 1.0",
+    "url": "https://www.wikidata.org/wiki/Property:P625"
+  },
+  "oscars.txt": {
+    "source": "Academy of Motion Picture Arts and Sciences. Статистика наград и архив церемоний, включая 2025 год",
+    "url": "https://awardsdatabase.oscars.org/Statistics/Main.html?url=ampasstorage",
+    "archive": "https://www.oscars.org/oscars/ceremonies/2025"
+  }
+}

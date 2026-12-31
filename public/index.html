@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101e38">
+  <title>Три знамени — викторина для 2–4 игроков</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <link rel="modulepreload" href="board.js">
+  <link rel="modulepreload" href="art.js">
+  <link rel="modulepreload" href="russia.js">
+  <link rel="modulepreload" href="aim.js">
+  <script type="module" src="client.js"></script>
+</head>
+<body>
+  <svg id="sea" viewBox="0 0 1500 920" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+  <header>
+    <div id="brand"></div>
+    <nav>
+      <button id="sound" class="tool" aria-label="Звук"></button>
+      <button id="expand" class="tool" aria-label="Полный экран"></button>
+      <button id="rules" class="tool" aria-label="Правила"></button>
+    </nav>
+  </header>
+  <main>
+    <section id="scene">
+      <div id="island"></div>
+      <div id="stats"></div>
+      <div id="overlay"></div>
+    </section>
+    <aside id="panel" class="panel"></aside>
+  </main>
+  <dialog id="modal"></dialog>
+  <div id="toast" role="status"></div>
+</body>
+</html>

@@ -1,0 +1,5 @@
+# Для публичного HTTPS укажи домен в DOMAIN. Запускай один игровой сервер.
+{$DOMAIN} {
+	reverse_proxy {$BACKEND:127.0.0.1:3000}
+	header Strict-Transport-Security "max-age=86400"
+}

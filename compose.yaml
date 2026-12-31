@@ -1,0 +1,24 @@
+# При готовом DNS и открытых портах 80 и 443 — DOMAIN=game.example.org docker compose up -d --build
+services:
+  game:
+    build: .
+    restart: unless-stopped
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+  https:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on: [game]
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN to the public hostname}
+      BACKEND: game:3000
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+      - config:/config
+volumes:
+  certificates:
+  config:
