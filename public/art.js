@@ -1,8 +1,8 @@
-import {centers,names,count,limit} from './board.js'
+import {centers,names,count,limit,champions} from './board.js'
 import {regions} from './russia.js'
 
-export const colors=['#4ce6b8','#ff7868','#b193ff','#ffd06a','#b0cbd9']
-const dark=['#16877e','#ce3b4d','#6544c3','#b76c15','#486683']
+export const colors=['#4ce6b8','#ff7868','#b193ff','#ffd06a','#67c9ff','#b0cbd9']
+const dark=['#16877e','#ce3b4d','#6544c3','#b76c15','#1164b8','#486683']
 const ink='#14203d'
 const icons={
   audio:'<path d="M11 4 5 9H2v6h3l6 5zM15 8q4 4 0 8M18 5q7 7 0 14"/>',
@@ -35,40 +35,14 @@ export const logo=`<svg width="66" height="60" viewBox="0 0 70 60" aria-hidden="
   </g><path fill="#fff4c9" d="m35 14 3.4 9.6L47 27l-8.6 3.4L35 41l-3.4-10.6L23 27l8.6-3.4z"/>
 </svg><span>Три знамени</span>`
 
-const beard=`<path fill="#f3b072" d="M22 51Q24 23 50 23T78 51v24L50 95 22 75z"/>
-<path fill="#35304a" d="M33 53h6v7h-6zm28 0h6v7h-6z"/><path fill="var(--hair)" d="m22 60 11 10 17-8 17 8 11-10-4 23-24 18-24-18z"/>
-<path fill="#473045" d="M43 74h14l-7 4z"/>`
-const heroes=[
-  // Рыцарь
-  `<path fill="#e2444e" d="M37 33C15 38 11 16 4 18 19-1 57 4 57 29Z"/>
-   <path fill="#ff8170" d="M8 16q27-15 40 4-18-9-26 3Z"/>
-   <path fill="#9eaed5" d="m24 71 1-21q1-25 28-25 23 0 24 25l2 21-26 19z"/>
-   <path stroke="none" fill="#6173a6" d="M54 26Q74 37 66 66L41 49l-12-9-4 28 27 20 26-18-2-25q-5-19-22-19"/>
-   <path fill="#f9fcff" d="m43 52 4-29 12 1-3 27z"/><path fill="#162440" d="m27 48 27 6 23-6-1 17-23 16-27-17z"/>
-   <path fill="#ffe89a" stroke="none" d="m34 54 14 3-4 4-8-2zm37 0-12 3 3 4 7-2z"/>
-   <path fill="#b9c9e6" d="m22 57 31 8 28-8-4 21-24 14-28-14z"/><path fill="#7184b7" stroke="none" d="M25 60 53 66v24L26 77z"/>
-   <path d="M39 69v8m7-6v10m14-10v10m7-12v8" stroke-width="3"/><circle cx="25" cy="58" r="4" fill="#ffd46a"/>`,
-  `<g style="--hair:#d35e30">${beard}</g><path fill="#879bb9" d="M19 50Q17 18 49 18t32 32z"/><path fill="#ffcf63" d="m44 19 7-2 5 28H44zM16 43h68v9H16z"/>
-    <path fill="#ffe9ba" d="M24 43Q-1 37 10 8q1 18 20 21zM76 43Q101 37 90 8q-1 18-20 21z"/>`,
-  `<path fill="#299c83" d="m10 78 7-41 14-20 42-7-4 13q18 17 20 55L53 97z"/><path fill="#1b3043" d="M21 71Q18 49 50 32q34 16 30 39L52 88z"/>
-   <path stroke="none" fill="#bcffe6" d="m29 50 15 6-7 4-5-2zm43 0-15 6 7 4 5-2z"/><path fill="#227366" d="m21 66 57-5-7 25-22 8z"/>
-   <path fill="#ffce5e" d="m50 17 6 9-6 10-6-10z"/>`,
-  `<g style="--hair:#ecf3ff">${beard}</g><path fill="#7254bf" d="m18 43 23-36 37 10-19 6 22 20zM8 47q41-20 84 0l-4 6q-38-11-76 0z"/>
-   <path fill="#ffde7f" d="m44 17 3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/>`,
-  `<path fill="#f1903e" d="m12 65 7-51 23 16h16l23-16 7 51-38 25z"/>
-   <path fill="#ffeac8" d="M14 65q23-7 36 3 15-12 36-3L50 92z"/><path fill="#20334e" d="m44 65 12 0-6 5zM32 50h4v6h-4zm32 0h4v6h-4z"/>
-   <path d="M50 71q-7 8-12 0m12 0q7 8 12 0" fill="none"/>`,
-  `<g style="--hair:#6b3930">${beard}</g><path fill="#ffca4b" d="m20 45-6-30 20 13L50 7l16 21 20-13-6 30z"/>
-  <path fill="#ff6c5a" d="m50 22 6 8-6 8-6-8z"/>`
-]
+// Один локальный файл, видимая область — квадрат внутри рамки выбранной ячейки.
+const rowY=[46,138,229,321,413,504,596,687,778,870,961,1052,1144,1236,1329,1421,1513,1605]
+export const heroes=champions.map(([,row,col])=>{
+  const x=Math.round(171+(col-1)*91.25)-40, y=rowY[row-1]-40
+  return `<svg width="100" height="100" viewBox="${x} ${y} 80 80" overflow="hidden"><image href="champions.png" width="1140" height="1651"/></svg>`
+})
 export function avatar(id) {
-  const bg=['#526ecd','#b25456','#257489','#754c9a','#398b90','#ab5042'][id]
-  return `<svg class="avatar" viewBox="0 0 100 100" style="background:${bg}" aria-hidden="true">
-    <path d="M0 80 100 0v100H0" fill="#000" opacity=".12"/>
-    <path fill="white" opacity=".85" d="m80 19 2 6 6 2-6 2-2 6-2-6-6-2 6-2zM12 46l1 4 4 1-4 1-1 4-1-4-4-1 4-1z"/>
-    <g stroke="${ink}" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round">
-      <path d="M2 104Q6 72 50 72t48 32" fill="#465487"/>${heroes[id]}
-    </g></svg>`
+  return `<svg class="avatar" viewBox="0 0 100 100" aria-hidden="true">${heroes[id]}</svg>`
 }
 
 function random(seed) {
@@ -80,6 +54,7 @@ const palettes=[
   ['#fb7964','#f67562','#ff9677','#e96156'],
   ['#9071df','#b08af5','#a282ee','#8869df'],
   ['#eab244','#efb95b','#f4c252','#dd9d33'],
+  ['#47acf1','#42afff','#6dcaff','#329cdf'],
   ['#8bbac1','#98c4ca','#77afb9','#83bcc6']
 ]
 const land=(x,y,s,body)=>`<g transform="translate(${x} ${y}) scale(${s})">${body}</g>`
@@ -142,11 +117,11 @@ export function board(game,active=[]) {
    '<path d="m-8-4 5 5 1-9 3 8 6-4-3 6H-5z" fill="#203044" opacity=".32"/>')).join('')
   const fields=regions.map(([name,,,d],i)=>`<path id="r${i}" d="${d}"/>`).join('')
   const paint=owners.map((owner,i)=>{
-    const p=owner<0 ? 4 : owner
+    const p=owner<0 ? 5 : owner
     const action=active.includes(i) ? `role="button" aria-label="${names[i]}" data-land="${i}" tabindex="0" class="can"` : ''
     return `<use href="#r${i}" data-region="${i}" fill="${palettes[p][i%4]}" ${action}/>`
   }).join('')
-  return `<svg class="map" viewBox="0 0 900 600" aria-label="Россия, 81 игровой регион" stroke-linejoin="round" fill-rule="evenodd">
+  return `<svg class="map" viewBox="${game ? '6 40 881 538' : '0 0 900 600'}" aria-label="Россия, 81 игровой регион" stroke-linejoin="round" fill-rule="evenodd">
     <defs>
       <g id="pine">${tree}</g><g id="peak">${rocks}</g><g id="fort">${keep}</g>
       <g id="coast">${fields}</g>
@@ -155,7 +130,7 @@ export function board(game,active=[]) {
     <g opacity=".47">${land(121,473,.94,kompas)}</g>
     <path d="M-50 72C23 123 67 5 143 37S80 97 95 50Q113 5 255 16M801 590Q893 581 861 466T917 389"
       stroke="#90dced" opacity=".44" stroke-width="2.5" stroke-linecap="round" fill="none" stroke-dasharray="7 12"/>
-    ${land(63,77,.76,ship)}${land(861,537,.73,ship)}
+    ${land(63,game?94:77,.76,ship)}${land(861,game?519:537,.73,ship)}
     <g transform="scale(.5)">
       <use href="#coast" fill="#23889a" stroke="#55e4f3" opacity=".12" stroke-width="43" y="12"/>
       <use href="#coast" fill="#26546a" stroke="#74dbec" stroke-opacity=".38" stroke-width="21" y="13"/>

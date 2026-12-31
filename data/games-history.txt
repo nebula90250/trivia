@@ -1,0 +1,60 @@
+Игры|Какая игра стала дебютным проектом студии Valve в 1998 году?|Half-Life|Portal|Left 4 Dead|Counter-Strike
+Игры|В каком году вышла головоломка Portal 2 от Valve?|2011
+Игры|В каком году состоялся релиз Team Fortress 2 в составе сборника The Orange Box?|2007
+Игры|В каком году вышла кооперативная игра Left 4 Dead 2?|2009
+Игры|Какая студия разработала Garry’s Mod, издателем которой в Steam стала Valve?|Facepunch Studios|Re-Logic|Mojang|Hello Games
+Игры|Кто разработал и издал на ПК игру Terraria?|Re-Logic|Innersloth|Team Cherry|Mega Crit
+Игры|Под каким псевдонимом разработчик Эрик Барон выпустил Stardew Valley?|ConcernedApe|Notch|LocalThunk|Toby Fox
+Игры|Как называется австралийская студия, создавшая Hollow Knight?|Team Cherry|Studio MDHR|Supergiant Games|Playdead
+Игры|Кто создал независимую ролевую игру Undertale?|Тоби Фокс|Лукас Поуп|Джон Ромеро|Эрик Барон
+Игры|В каком году вышла оригинальная версия Papers, Please Лукаса Поупа для ПК?|2013
+Игры|Какую пару игр разработала студия Supergiant Games?|Bastion и Hades|Braid и Limbo|Inside и Journey|Celeste и Fez
+Игры|Как называется студия, выпустившая игру Cuphead в 2017 году?|Studio MDHR|Team Cherry|Rare|Playdead
+Игры|Какой коллектив разработал Disco Elysium?|ZA/UM|Larian Studios|Obsidian Entertainment|inXile Entertainment
+Игры|Кто издал игру Stray, разработанную BlueTwelve Studio?|Annapurna Interactive|Devolver Digital|Team17|Raw Fury
+Игры|В каком году игра Valheim вышла в ранний доступ в Steam?|2021
+Игры|Кто разработал первую игру Slay the Spire?|Mega Crit|Wube Software|Subset Games|Ludeon Studios
+Игры|Какая студия разработала и издала RimWorld?|Ludeon Studios|Iron Gate|Klei Entertainment|Paradox Development Studio
+Игры|В каком году Factorio вышла из раннего доступа с версией 1.0?|2020
+Игры|Какая студия выпустила Among Us в 2018 году?|Innersloth|Mediatonic|Facepunch Studios|Iron Gate
+Игры|В каком году Atari выпустила аркадную игру Pong?|1972
+Игры|Кто из советских программистов придумал «Тетрис»?|Алексей Пажитнов|Андрей Ершов|Дмитрий Лозинский|Евгений Касперский
+Игры|Какая студия в 1990 году выпустила квест The Secret of Monkey Island?|Lucasfilm Games|Sierra On-Line|Cyan Worlds|Westwood Studios
+Игры|В каком году на игровых автоматах дебютировала первая Mortal Kombat?|1992
+Игры|В каком году вышла первая DOOM для DOS?|1993
+Игры|Какая компания разработала оригинальный аркадный файтинг Tekken?|Namco|Capcom|Konami|Sega
+Игры|В каком году в Японии вышла первая Resident Evil под названием Biohazard?|1996
+Игры|В каком году Blizzard выпустила первую часть стратегии StarCraft для ПК?|1998
+Игры|В каком году вышла оригинальная Age of Empires II: The Age of Kings?|1999
+Игры|Какая студия разработала первую The Sims и симулятор эволюции Spore?|Maxis|Bullfrog Productions|Firaxis Games|Ensemble Studios
+Игры|В каком году вышла первая игра серии Battlefield под названием Battlefield 1942?|2002
+Игры|В каком году Valve запустила сервис Steam?|2003
+Игры|Кто издал первую Need for Speed: Underground в 2003 году?|Electronic Arts|Activision|Ubisoft|Codemasters
+Игры|В каком году Blizzard запустила World of Warcraft в Северной Америке?|2004
+Игры|В каком году вышла Half-Life 2, впервые показавшая мир Сити-17?|2004
+Игры|Какая студия разработала первую часть S.T.A.L.K.E.R. с подзаголовком «Тень Чернобыля»?|GSC Game World|4A Games|Mundfish|Nival
+Игры|Какая студия создала оригинальную Mass Effect 2007 года?|BioWare|Bethesda Game Studios|Obsidian Entertainment|id Software
+Игры|В каком году на конференции Minecon вышла полная версия Minecraft 1.0?|2011
+Игры|Какая студия разработала The Elder Scrolls V: Skyrim?|Bethesda Game Studios|BioWare|CD Projekt RED|Lionhead Studios
+Игры|Кто разработал оригинальную Dishonored, которую издала Bethesda Softworks?|Arkane Studios|Irrational Games|Eidos Montréal|Monolith Productions
+Игры|В каком году состоялся первый релиз Grand Theft Auto V, ещё до выхода версии для ПК?|2013
+Игры|В каком году Dota 2 официально вышла из бета-тестирования в Steam?|2013
+Игры|Какая студия разработала игры «Ведьмак 3: Дикая Охота» и Cyberpunk 2077?|CD Projekt RED|Larian Studios|Techland|11 bit studios
+Игры|Какая японская компания разработала Dark Souls III?|FromSoftware|PlatinumGames|Capcom|Team Ninja
+Игры|Кто создал No Man’s Sky, вышедшую в 2016 году?|Hello Games|Frontier Developments|Keen Software House|Mojang Studios
+Игры|Какой разработчик выпустил стратегию Sid Meier’s Civilization VI для ПК?|Firaxis Games|Relic Entertainment|Paradox Development Studio|Creative Assembly
+Игры|В каком году Epic Games запустила бесплатную Fortnite Battle Royale?|2017
+Игры|Кто разработал и издал градостроительную стратегию Frostpunk?|11 bit studios|Paradox Interactive|Blue Byte|Haemimont Games
+Игры|В каком году впервые вышла игра Red Dead Redemption 2?|2018
+Игры|Какая студия разработала Metro Exodus по мотивам книг Дмитрия Глуховского?|4A Games|GSC Game World|Ice-Pick Lodge|Owlcat Games
+Игры|В каком году впервые вышла Death Stranding Хидэо Кодзимы?|2019
+Игры|Какое издательство выпустило игру Control студии Remedy в 2019 году?|505 Games|Rockstar Games|Ubisoft|SEGA
+Игры|В каком году вышла игра Atomic Heart студии Mundfish?|2023
+Игры|Какую игру признали игрой года на The Game Awards 2018?|God of War|Red Dead Redemption 2|Celeste|Monster Hunter: World
+Игры|Какой проект FromSoftware получил главный приз The Game Awards 2019?|Sekiro: Shadows Die Twice|Dark Souls III|Bloodborne|Elden Ring
+Игры|Какая игра победила в главной номинации The Game Awards 2020?|The Last of Us Part II|Hades|Doom Eternal|Ghost of Tsushima
+Игры|Какая студия создала It Takes Two, победителя The Game Awards 2021?|Hazelight Studios|Double Fine Productions|Playdead|Mediatonic
+Игры|Какую игру назвали игрой года на The Game Awards 2022?|Elden Ring|Stray|Horizon Forbidden West|God of War Ragnarök
+Игры|Какая студия разработала Baldur’s Gate 3, игру года по версии The Game Awards 2023?|Larian Studios|BioWare|Obsidian Entertainment|Owlcat Games
+Игры|Какая игра получила на The Game Awards 2023 призы за режиссуру, сюжет и художественное оформление?|Alan Wake 2|Baldur’s Gate 3|Final Fantasy XVI|Starfield
+Игры|Какая студия создала победителя The Game Awards 2025 Clair Obscur: Expedition 33?|Sandfall Interactive|Quantic Dream|Dontnod Entertainment|Asobo Studio

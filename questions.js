@@ -18,7 +18,7 @@ function add(topic, text, answer, type = 'number', options) {
   bank.push({id:bank.length,topic,text,answer:String(answer),type,options})
 }
 for (const [topic,text,n] of rows('numbers')) add(topic,text,n)
-for (const [topic,text,date] of rows('events')) add(topic,text,date,date.includes('-') ? 'date':'year')
+for (const [topic,text,year] of rows('events')) add(topic,text,year,'year')
 for (const [topic,text,...a] of rows('quiz')) add(topic,text,a[0],'choice',a)
 
 for (const file of ['capitals','elements']) {
@@ -31,7 +31,7 @@ for (const file of ['capitals','elements']) {
     const pool = table.slice(Math.max(0,i-8),i+9).filter(row => row[0] !== a)
     const distractors = shuffle(pool).slice(0,3).map(row => row[+forward])
     const answer = forward ? b : a
-    add(isCapital ? 'География':'Химия',text,answer,'choice',[answer,...distractors])
+    add(isCapital ? 'Столицы':'Таблица Менделеева',text,answer,'choice',[answer,...distractors])
   })
 }
 
@@ -47,7 +47,6 @@ for (let i=0; i<32; i++) {
   add('Логика','На встрече '+a+' человек. Каждый пожал руку каждому другому один раз. Сколько было рукопожатий?',a*(a-1)/2)
   add('Время','Фильм начался в '+(10+i%10)+':'+(10+i)+' и закончился в '+(12+i%10)+':'+(b+10)+'. Сколько минут он шёл?',120+b-i)
 }
-const classic = bank.slice()
 const maps = []
 for (const file of ['cities','landmarks']) {
   for (const [topic,text,label,lat,lon] of rows(file)) {
@@ -56,47 +55,103 @@ for (const file of ['cities','landmarks']) {
     bank.push(q)
   }
 }
-const art = []
 const gallery=JSON.parse(readFileSync(new URL('./data/gallery.json',import.meta.url),'utf8'))
 for (const {image,aspect,title,artist,spots} of gallery) {
   spots.forEach((answer,i)=>{
     const q={id:bank.length,type:'spot',topic:'Галерея',text:'Где центр этого фрагмента?',
       label:artist+' · '+title,answer,aspect,image,clue:image+'_'+i}
-    art.push(q)
     bank.push(q)
   })
 }
 
 // Дополняем колоду в конце, чтобы сохранить номера ранее сыгранных вопросов.
-const nextId=bank.length
 for (const file of ['eras','riddles']) {
   for (const [topic,text,...a] of rows(file)) add(topic,text,a[0],'choice',a)
 }
 for (const [topic,text,n] of rows('oscars')) add(topic,text,n)
 for (const [topic,text,year] of rows('discoveries')) add(topic,text,year,'year')
-const featured=bank.slice(nextId)
-
-export function draw(used, opening, turn=0) {
-  if (used.size===bank.length) {
-    const recent = [...used].slice(-60)
-    used.clear()
-    for (const id of recent) used.add(id)
+function loadQuiz(file) {
+  for (const [topic,text,answer,...rest] of rows(file)) {
+    if (rest.length) add(topic,text,answer,'choice',[answer,...rest])
+    else add(topic,text,answer,answer.length===4 && !file.startsWith('school-') ? 'year':'number')
   }
-  // Цикл из 11 ходов не привязывает тип задания к одному игроку.
-  const slot=turn%11
-  const wanted=opening || [3,6,9].includes(slot) ? maps : slot===2 ? art :
-    slot===1 || slot===7 ? featured : classic
+}
+for (const file of ['music','sport','cinema','league']) loadQuiz(file)
+// Свои схемы механики. Идентификаторы не содержат названия верного ответа.
+for (const [diagram,text,...options] of rows('tactics')) {
+  add('League of Legends',text,options[0],'choice',options)
+  bank.at(-1).diagram=diagram
+}
+
+for (const file of ['games-history','games-play','games-hardware','games-terms',
+  'school-russian','school-english','school-math','school-it','school-physics',
+  'school-literature','school-chemistry','school-biology','school-social','school-geography']) loadQuiz(file)
+
+const groups={
+  'Музыка':['Музыка'],
+  'Кино':['Кино','Оскар'],
+  'Игры':['Игры'],
+  'League of Legends':['League of Legends'],
+  'Карта мира':['Города','Ориентир'],
+  'Галерея':['Галерея'],
+  'Спорт':['Спорт'],
+  'Культура':['Искусство','Архитектура','Мифология','Языки'],
+  'Наука':['Наука','Физика','Химия','Медицина','Космос','Астрономия','Генетика','Человек','Биология'],
+  'Техника':['Технологии','Транспорт','Техника','Изобретения'],
+  'Предметы и быт':['Приборы','Предметы','Инструменты','Вокруг нас','Быт','Кухня','Календарь'],
+  'Математика':['Математика','Римские числа','Скидки','На ходу','Геометрия','Логика','Время'],
+  'Физика':['Физика','Меры'],
+  'Химия':['Химия','Таблица Менделеева'],
+  'Биология':['Насекомые','Растения','Животные','Биология','Зоология','Палеонтология','Генетика','Человек'],
+  'История':['История','Древний мир','Средневековье','Новейшая история','Археология','Антропология'],
+  'География':['География','Столицы','Земля','Россия','Океанология'],
+  'Литература':['Литература'],
+  'Русский язык':['Русский язык','Язык'],
+  'Информатика':['Информатика'],
+  'Английский язык':['Английский язык'],
+  'Астрономия':['Космос','Астрономия'],
+  'Обществознание':['Обществознание']
+}
+export const decks=Object.fromEntries(Object.entries(groups).map(([name,topics])=>[name,bank.filter(q=>topics.includes(q.topic))]))
+if (new Set(Object.values(decks).flat()).size!==bank.length) throw Error('У вопроса нет темы')
+function renew(used) {
+  if (used.size<bank.length) return
+  const recent=[...used].slice(-60)
+  used.clear()
+  for (const id of recent) used.add(id)
+}
+export function available(used) {
+  renew(used)
+  return Object.keys(decks).filter(k=>decks[k].some(q=>!used.has(q.id)))
+}
+
+export function draw(used,opening,category) {
+  renew(used)
+  const wanted=opening ? maps : decks[category] || bank
   let pool=wanted.filter(q=>!used.has(q.id))
   if (!pool.length) pool=bank.filter(q=>!used.has(q.id) && (!opening || q.type!=='choice'))
   if (!pool.length) pool=bank.filter(q=>!used.has(q.id))
   const history=[...used].map(i=>bank[i])
-  const lastTopics=history.slice(-6).map(q=>q.topic)
+  const lastTopics=history.slice(-5).map(q=>q.topic)
+  // Стараемся не давать подряд две задачи на один и тот же приём.
   const recent=new Set(history.filter(q=>q.image).slice(-12).map(q=>q.image))
-  const mixed = pool.filter(q => q.image ? !recent.has(q.image) : !lastTopics.includes(q.topic))
-  const q = sample(mixed.length ? mixed : pool)
+  if (category==='Математика') {
+    const problems=pool.filter(q=>q.topic==='Математика')
+    const tasks=pool.filter(q=>q.topic!=='Математика' && !lastTopics.includes(q.topic))
+    if (problems.length && (Math.random()<.6 || !tasks.length)) pool=problems
+    else if (tasks.length) pool=tasks
+  } else {
+    const mixed=pool.filter(q=>q.image ? !recent.has(q.image) : !lastTopics.includes(q.topic))
+    if (mixed.length) pool=mixed
+  }
+  // В игре чередуем обычные вопросы и задания со схемой.
+  if (category==='League of Legends' && !history.slice(-5).some(q=>q.diagram)) {
+    const diagrams=pool.filter(q=>q.diagram)
+    if (diagrams.length && (!history.some(q=>q.diagram) || Math.random()<.25)) pool=diagrams
+  }
+  const q=sample(pool)
   used.add(q.id)
-  const month=q.type==='geo' ? (opening ? 7 : sample([1,4,7,10])) : undefined
-  return {...q,month,options:q.options && shuffle(q.options),total:bank.length}
+  return {...q,options:q.options && shuffle(q.options),total:bank.length}
 }
 
 export function distance(q, value) {
@@ -116,12 +171,6 @@ export function distance(q, value) {
   }
   if (typeof value !== 'string') return NaN
   if (q.type === 'choice') return q.options.includes(value) ? (value === q.answer ? 0 : Infinity) : NaN
-  if (q.type === 'date') {
-    const ms = Date.parse(value)
-    if (!/^[1-9]\d{3}-\d{2}-\d{2}$/.test(value) || !Number.isFinite(ms) ||
-        new Date(ms).toISOString().slice(0,10) !== value) return NaN
-    return Math.abs(ms - Date.parse(q.answer)) / 86400000
-  }
   if (!(q.type === 'year' ? /^[1-9]\d{3}$/ : /^\d{1,9}$/).test(value)) return NaN
   return Math.abs(Number(value)-Number(q.answer))
 }

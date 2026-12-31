@@ -1,0 +1,50 @@
+Игры|В каком году в Японии начались продажи PlayStation 2?|2000
+Игры|В каком году Sony выпустила первую портативную PSP в Японии?|2004
+Игры|В каком году PlayStation 3 поступила в продажу в Японии и США?|2006
+Игры|В каком году в Японии вышла портативная PlayStation Vita?|2011
+Игры|В каком году в Северной Америке стартовали продажи PlayStation 4?|2013
+Игры|Как называлась компактная белая версия первой PlayStation, выпущенная в 2000 году?|PS one|PSX|PSP Go|PS Vita
+Игры|Какой аксессуар для первой PlayStation сочетал карту памяти и мини-консоль с ЖК-экраном?|PocketStation|EyeToy|PlayStation Move|PlayStation Link
+Игры|Сколько геймпадов подключалось к одному разветвителю Multitap для первой PlayStation?|4
+Игры|Сколько вибромоторов было в первом геймпаде Sony DualShock?|2
+Игры|Какой формат видеодисков можно было смотреть на обычной PlayStation 2?|DVD|Blu-ray|HD DVD|UMD
+Игры|Сколько мегабайт вмещала официальная карта памяти Sony для PS2 модели SCPH-10020?|8
+Игры|Как назывались миниатюрные оптические диски в пластиковом корпусе для Sony PSP?|UMD|MiniDisc|GD-ROM|Video CD
+Игры|В какой консоли Sony впервые появился встроенный привод Blu-ray?|PlayStation 3|PlayStation 2|PlayStation 4|PlayStation 5
+Игры|Как назывался стартовый геймпад PS3 с датчиками движения, но без вибрации?|Sixaxis|DualShock 3|DualSense|Dual Analog
+Игры|У какой портативной консоли Sony на задней панели есть сенсорная площадка?|PS Vita|PSP Go|PSP Street|PSP-3000
+Игры|Какую кнопку добавили на DualShock 4 для публикации скриншотов и видео?|Share|Create|Select|Capture
+Игры|Как называется стандартный геймпад PlayStation 5 с адаптивными курками?|DualSense|DualShock 4|Sixaxis|DualSense Edge
+Игры|Сколько гигабайт составляла заявленная ёмкость SSD в стартовой модели PS5 2020 года?|825
+Игры|Какова диагональ экрана PlayStation Portal в дюймах?|8
+Игры|В каком году Nintendo выпустила в Японии приставку Family Computer, сокращённо Famicom?|1983
+Игры|Как называлась японская версия приставки Super Nintendo Entertainment System?|Super Famicom|Family Computer|Nintendo 64|GameCube
+Игры|В каком году на японский рынок вышла Nintendo 64?|1996
+Игры|В каком году Nintendo GameCube поступила в продажу в Японии и США?|2001
+Игры|Сколько экранов было у первой портативной Nintendo DS?|2
+Игры|В каком году Nintendo выпустила оригинальную Wii с контроллером Wii Remote?|2006
+Игры|Как назывался дополнительный контроллер со стиком, подключавшийся проводом к Wii Remote?|Nunchuk|MotionPlus|Balance Board|Zapper
+Игры|На какой аксессуар для Wii нужно было встать ногами, чтобы играть в Wii Fit?|Wii Balance Board|Wii Wheel|Wii MotionPlus|Wii Zapper
+Игры|Какую портативную систему Nintendo выпускали с экраном для стереоизображения без очков?|Nintendo 3DS|Nintendo DSi|Nintendo DS Lite|Game Boy Advance
+Игры|Как назывался основной контроллер Wii U со встроенным сенсорным экраном?|Wii U GamePad|Wii Remote Plus|Wii U Pro Controller|Classic Controller
+Игры|Какой аксессуар позволял запускать картриджи Game Boy на Super Nintendo?|Super Game Boy|Game Boy Player|Transfer Pak|Rumble Pak
+Игры|В каком году в продажу поступила первая Nintendo Switch?|2017
+Игры|Как называются съёмные контроллеры по бокам оригинальной Nintendo Switch?|Joy-Con|Wii Remote|Move|Touch
+Игры|У какой Nintendo Switch несъёмные контроллеры и нет режима игры на телевизоре?|Switch Lite|Switch OLED|Switch V2|Оригинальная Switch
+Игры|Сколько дюймов составляет диагональ экрана Nintendo Switch OLED?|7
+Игры|Что открывает кнопка C на контроллере Joy-Con 2 в играх на Nintendo Switch 2?|GameChat|Альбом снимков|Nintendo eShop|Настройки экрана
+Игры|В каком году Microsoft выпустила первую Xbox в Северной Америке?|2001
+Игры|Какое прозвище получил массивный геймпад, с которым первая Xbox вышла в США?|Duke|Tank|Beast|Giant
+Игры|В каком году в США начались продажи Xbox 360?|2005
+Игры|Как назывался сенсор для Xbox 360, который отслеживал движения игрока без геймпада?|Kinect|EyeToy|Wii MotionPlus|PlayStation Move
+Игры|В каком году Xbox One вышла в США?|2013
+Игры|Какой геймпад Microsoft с двумя крупными кнопками создан для людей с нарушениями моторики?|Xbox Adaptive Controller|Xbox Elite Series 2|Xbox Wireless Controller|Xbox Controller S
+Игры|Сколько сменных задних лепестков входит в полный комплект Xbox Elite Series 2?|4
+Игры|В каком году Microsoft одновременно выпустила Xbox Series X и Series S?|2020
+Игры|Как называлась Sega Mega Drive на североамериканском рынке?|Genesis|Saturn|Master System|Dreamcast
+Игры|В каком году в Японии вышла Sega Saturn?|1994
+Игры|В каком году в Японии стартовали продажи Sega Dreamcast?|1998
+Игры|Какой гаджет для Dreamcast служил картой памяти и подключался к геймпаду?|Visual Memory Unit|Rumble Pak|PocketStation|Transfer Pak
+Игры|В каком году Valve начала отправлять покупателям первые консоли Steam Deck?|2022
+Игры|Сколько квадратных трекпадов встроено в портативную консоль Steam Deck?|2
+Игры|Какую максимальную частоту обновления в герцах поддерживает экран Steam Deck OLED?|90

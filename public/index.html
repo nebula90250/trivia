@@ -4,16 +4,23 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101e38">
-  <title>Три знамени — викторина для 2–4 игроков</title>
+  <title>Три знамени — викторина для 2–5 игроков</title>
   <link rel="icon" href="data:,">
+  <link rel="preload" href="champions.png" as="image">
   <link rel="stylesheet" href="style.css">
   <link rel="modulepreload" href="board.js">
   <link rel="modulepreload" href="art.js">
   <link rel="modulepreload" href="russia.js">
   <link rel="modulepreload" href="aim.js">
+  <link rel="modulepreload" href="duel.js">
+  <link rel="modulepreload" href="battle.js">
+  <link rel="modulepreload" href="podium.js">
   <script type="module" src="client.js"></script>
 </head>
 <body>
+  <svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
+    <clipPath id="portrait"><circle cx="50" cy="50" r="48"/></clipPath>
+  </defs></svg>
   <svg id="sea" viewBox="0 0 1500 920" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
   <header>
     <div id="brand"></div>

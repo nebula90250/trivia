@@ -1,5 +1,5 @@
 import {rounds,centers,adjacent,targets,campaign,alive,count,quotas} from './public/board.js'
-import {draw,distance,sample,shuffle} from './questions.js'
+import {draw,distance,sample,shuffle,available} from './questions.js'
 
 // Сначала считаем число переходов до столицы, затем учитываем расстояние на карте.
 function costs(start) {
@@ -20,7 +20,7 @@ export function divide(castles,last=castles.length-1) {
   const players=castles.map((_,p)=>p).filter(p=>p!==last)
   const owners=centers.map((_,i)=>castles.indexOf(i))
   const free=owners.flatMap((p,i)=>p<0 ? [i] : [])
-  // Счётчик от 0 до квоты минус столица на игрока. Максимум 20³ состояний.
+  // Счётчик от 0 до квоты минус столица на игрока. Максимум 16⁴ = 65 536 состояний.
   let size=1
   const step=castles.map(()=>0)
   for (const p of players) { step[p]=size; size*=quota[p] }
@@ -63,18 +63,18 @@ function guess(q) {
   if (q.options) return Math.random()<.42 ? q.answer : sample(q.options)
   if (Math.random()<.18) return q.answer
   const factor = noise()
-  if (q.type === 'date') return new Date(Date.parse(q.answer)+factor*4e11).toISOString().slice(0,10)
   const spread = q.type === 'year' ? 45 : Math.max(4,Number(q.answer)*.35)
   return String(Math.min(999999999,Math.max(q.type === 'year' ? 1000 : 0,Math.round(Number(q.answer)+factor*spread))))
 }
 
 export class Match {
   constructor(used, bots, update, size=3) {
-    if (![2,3,4].includes(size)) throw new RangeError('Требуется от 2 до 4 игроков')
+    if (![2,3,4,5].includes(size)) throw new RangeError('Требуется от 2 до 5 игроков')
     this.used = used
     this.bots = bots
     this.update = update
     this.s = {phase:'ready',turn:0,owners:centers.map(()=>-1),castles:Array(size).fill(-1),wins:Array(size).fill(0),step:0}
+    this.outTurns = Array(size).fill(0)
     this.timers = []
   }
   stop() { this.timers.forEach(clearTimeout); this.timers = [] }
@@ -88,7 +88,7 @@ export class Match {
     const delay=(fn,ms)=>this.timers.push(setTimeout(fn,Math.min(ms,(s.until-Date.now())/2)))
     if (s.phase==='ask' && s.duel.includes(id) && !s.done.includes(id))
       delay(()=>this.act(id,guess(this.q)),3200+Math.random()*6300)
-    if ((s.phase==='pick' || s.phase==='attack') && id===s.actor)
+    if (['topic','pick','attack'].includes(s.phase) && id===s.actor)
       delay(()=>this.advance(),850+Math.random()*850)
   }
   // На каждую фазу — один дедлайн и только необходимые действия ботов.
@@ -101,19 +101,27 @@ export class Match {
     this.update()
   }
   start() { this.phase('ready',2200) }
+  charge(target) {
+    const s=this.s
+    s.target=target
+    s.group=campaign(s,target)
+    s.duel=[s.actor,s.owners[target]]
+    s.done=[]
+    this.phase('charge',2800)
+  }
   ask(target) {
     const s = this.s
     const first = target == null
     s.target = first ? null : target
     s.group = first ? [] : campaign(s,target)
     s.duel = first ? s.castles.map((_,i)=>i) : [s.actor,s.owners[target]]
-    this.q = draw(this.used,first,s.turn)
+    this.q = draw(this.used,first,s.category)
     const {answer,label,...question} = this.q
     s.question = question
     s.done = []
     this.answers = []
     const readingTime=question.text.length>105 ? 23000 : 16000
-    this.phase('ask',({geo:30000,spot:22000,date:23000})[question.type] || readingTime)
+    this.phase('ask',({geo:30000,spot:22000})[question.type] || readingTime)
   }
   act(id,value,ping=0) {
     const s = this.s
@@ -124,19 +132,27 @@ export class Match {
       const delta = distance(this.q,value)
       if (Number.isNaN(delta)) return false
       // Пакет с вопросом идёт к игроку, ответ — обратно. Оба пути вместе ≈ RTT.
-      const ms = Math.max(0, now - (s.until-s.duration) - ping)
+      const elapsed=now - (s.until-s.duration)
+      const ms = Math.max(1, elapsed - Math.min(ping,Math.floor(elapsed*.8)))
       this.answers.push({id,value,delta,ms})
       s.done.push(id)
       if (s.done.length === s.duel.length) this.reveal()
       else this.update()
     } else if (id === s.actor && this.valid().includes(value)) {
-      if (s.phase==='pick') this.pick(value)
-      else this.ask(value)
+      if (s.phase==='topic') this.select(value)
+      else if (s.phase==='pick') this.pick(value)
+      else this.charge(value)
     } else return false
     return true
   }
+  select(value) {
+    this.s.category=value==='Случайная' ? sample(this.s.topics) : value
+    delete this.s.topics
+    this.phase('attack',20000)
+  }
   valid() {
     const s = this.s
+    if (s.phase==='topic') return [...s.topics,'Случайная']
     if (s.phase==='pick') return s.owners.flatMap((p,i)=>p<0 ? [i] : [])
     return s.phase==='attack' ? targets(s,s.actor) : []
   }
@@ -153,6 +169,7 @@ export class Match {
         const defender=s.duel[1]
         if (s.castles[defender]===s.target) {
           s.result.eliminated=defender
+          this.outTurns[defender]=s.turn
           s.castles[defender]=-1
           s.owners=s.owners.map(p=>p===defender ? winner : p)
         } else {
@@ -160,7 +177,7 @@ export class Match {
         }
       }
     }
-    this.phase('reveal',this.q.type==='geo' || this.q.type==='spot' ? 8000 : 5300)
+    this.phase('reveal',this.q.type==='geo' || this.q.type==='spot' ? 9000 : 7200)
   }
   pick(i) {
     const s = this.s
@@ -175,12 +192,27 @@ export class Match {
       this.phase('split',3500)
     }
   }
+  finish() {
+    const s=this.s
+    // У выбывших ноль очков. Их места определяет точный ход потери столицы.
+    const compare=(a,b)=>score(s,b)-score(s,a) || this.outTurns[b]-this.outTurns[a] || s.wins[b]-s.wins[a]
+    let rank=0
+    s.standings=s.order.slice().sort(compare).map((id,i,ids)=>{
+      if (!i || compare(ids[i-1],id)) rank=i+1
+      return {id,rank}
+    })
+    s.winners=s.standings.filter(p=>p.rank===1).map(p=>p.id)
+    s.outRound=this.outTurns.map(turn=>turn ? Math.ceil(turn/s.order.length) : null)
+    this.phase('end')
+  }
   advance() {
     const s = this.s
     switch (s.phase) {
       case 'ready': return this.ask()
       case 'ask': return this.reveal()
-      case 'attack': return this.ask(sample(this.valid()))
+      case 'topic': return this.select('Случайная')
+      case 'attack': return this.charge(sample(this.valid()))
+      case 'charge': return this.ask(s.target)
       case 'pick': return this.pick(sample(this.valid()))
       case 'reveal':
         delete s.result
@@ -193,14 +225,10 @@ export class Match {
     }
     const size=s.order.length, conquered=s.castles.filter(i=>i>=0).length===1
     while (!conquered && s.turn<rounds*size && !alive(s,s.order[s.turn%size])) s.turn++
-    if (conquered || s.turn >= rounds*size) {
-      const best = Math.max(...s.order.map(p=>score(s,p)))
-      const leaders = s.order.filter(p=>score(s,p)===best)
-      const wins = Math.max(...leaders.map(p=>s.wins[p]))
-      s.winners=leaders.filter(p=>s.wins[p]===wins)
-      return this.phase('end')
-    }
+    if (conquered || s.turn >= rounds*size) return this.finish()
     s.actor = s.order[s.turn++ % size]
-    this.phase('attack',20000)
+    delete s.category
+    s.topics=available(this.used)
+    this.phase('topic',18000)
   }
 }

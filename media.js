@@ -3,7 +3,7 @@ import {pipeline} from 'node:stream'
 
 // На старте читаем только смещения. Каждую картинку отдаём прямо с диска.
 const images=new Map()
-for (const pack of ['world-1','world-4','world-7','world-10','art']) {
+for (const pack of ['world-7','art']) {
   const index=JSON.parse(readFileSync(new URL('./data/'+pack+'.json',import.meta.url),'utf8'))
   const file=new URL('./data/'+pack+'.pack',import.meta.url)
   for (const [id,[start,length]] of Object.entries(index)) {

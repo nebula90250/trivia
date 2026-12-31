@@ -1,5 +1,8 @@
-import {rounds,names,targets,campaign,limit,alive,centers} from './board.js'
+import {podium,resultsPanel} from './podium.js'
+import {arena,charge} from './battle.js'
+import {rounds,names,heroNames,targets,campaign,limit,alive,centers} from './board.js'
 import {sea,logo,icon,board,avatar,colors} from './art.js'
+import {topicPanel,results,diagram} from './duel.js'
 import {warmAtlas,aimPanel} from './aim.js'
 
 const $ = s=>document.querySelector(s)
@@ -13,13 +16,12 @@ function save(key,value,store=localStorage) {
 const esc = s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const btn=(action,text,style='ghost',glyph='')=>`<button type="button" class="${style}" data-action="${action}">${glyph?icon(glyph):''}${text}</button>`
 const stat=(what,text)=>`<span>${icon(what)}${text}</span>`
-const fmt=a=>/^\d{4}-\d\d-\d\d$/.test(a) ? a.split('-').reverse().join('.') : esc(a)
 let user=read('three.user',{name:'',avatar:0}), seat=read('three.room',null,sessionStorage)
-let state, previous, skew=0, controller, audio, muted=read('three.muted',false), toastTimer
+let state, previous, deadline=0, controller, audio, muted=read('three.muted',false), toastTimer
 let invite=(new URLSearchParams(location.hash.slice(1)).get('room') || new URLSearchParams(location.search).get('room') || '').toUpperCase()
 if (!/^[A-Z2-9]{8}$/.test(invite)) invite=''
 let size=read('three.size',3)
-if (![2,3,4].includes(size)) size=3
+if (![2,3,4,5].includes(size)) size=3
 if (invite && seat?.code!==invite) seat=null
 
 $('#brand').innerHTML=logo
@@ -56,18 +58,36 @@ function notify(message) {
 function dialog(title,content) {
   modal.innerHTML=btn('close',icon('close'),'tool close')+'<h2>'+title+'</h2>'+content
   modal.querySelector('.close').ariaLabel='Закрыть'
-  modal.showModal()
+  if (!modal.open) modal.showModal()
 }
 $('#rules').onclick=()=>dialog('Правила игры',`
   <p>Останься последним игроком со столицей или набери больше очков за ${rounds} раундов. В каждом раунде у всех оставшихся игроков по одной атаке.</p>
-  <h3>Высадка</h3><p>Первый вопрос для всех. Чем точнее ответ, тем раньше выбираешь столицу. На троих у каждого по 27 регионов. При игре вдвоём или вчетвером регионы делятся поровну, а оставшийся регион достаётся тому, кто выбирает последним. Москва и Петербург играют вместе со своими областями.</p>
+  <h3>Высадка</h3><p>Первый вопрос для всех. Чем точнее ответ, тем раньше выбираешь столицу. На троих у каждого по 27 регионов. При игре вдвоём, вчетвером или впятером последний выбирающий получает один дополнительный регион. Москва и Петербург играют вместе со своими областями.</p>
   <h3>Поставь метку</h3><p>На карте мира найди город или достопримечательность. В галерее отметь центр показанного фрагмента на картине. Можно приближать, перетаскивать и менять метку до подтверждения. Побеждает ближайшая к цели точка. Расстояние на карте измеряется по поверхности Земли, на картине — в процентах от диагонали.</p>
+  <h3>Тема дуэли</h3><p>Перед атакой выбери общую тему или школьный предмет. На выбор есть 18 секунд. Если время вышло, тема выпадет случайно. На «Карте мира» и в «Галерее» нужно ставить метки.</p>
   <h3>Атака</h3><p>Выбери соседний регион на карте или в списке. Подсветка покажет до четырёх связанных регионов одного соперника. Подтверди атаку, пока не истекло время, иначе цель выберется сама. Калининградская область связана с Ленинградской, Сахалинская — с Хабаровским краем.</p>
   <h3>Столица</h3><p>Она стоит 1 000 очков, остальные регионы — по 300. Пока у игрока больше ${limit} регионов, его столица защищена. Если она перекрывает путь, можно атаковать за ней. При ${limit} регионах или меньше столицу можно взять отдельной атакой. Проигравший выбывает, победителю достаются все его земли. Захваченная столица становится обычным регионом.</p>
-  <h3>Дуэль</h3><p>Отвечают только нападающий и защитник. Побеждает верный вариант или ближайшее число, год либо дата. У дат сравниваем разницу в днях. При равной точности важна скорость ответа, при полном совпадении — жребий. Если оба выбрали неверный вариант или промолчали, захвата нет.</p>
-  <p>При равенстве очков сравниваем число выигранных дуэлей. Если совпало и оно, победу делят.</p>
+  <h3>Дуэль</h3><p>Отвечают только нападающий и защитник. Побеждает тот, кто выбрал верный вариант или точнее назвал число либо год. Чем ближе метка к центру мишени, тем точнее ответ. Цвет метки совпадает с цветом игрока. При равной точности важна скорость ответа, при полном совпадении — жребий. Если оба выбрали неверный вариант или промолчали, захвата нет.</p>
+  <h3>Пьедестал</h3><p>При равенстве очков сравниваем число выигранных дуэлей. Если совпало и оно, игроки делят место. Среди выбывших выше тот, кто дольше удерживал столицу.</p>
   ${btn('close','Понятно','primary')}`)
 
+function chooseHero() {
+  const active=state?.players[seat?.id]?.avatar ?? user.avatar
+  const grid=heroNames.map((label,i)=>{
+    const taken=state?.players.some((p,id)=>p?.avatar===i && id!==seat?.id)
+    return `<button data-hero="${i}" aria-pressed="${active===i}" ${taken?'disabled':''}>${avatar(i)}<span>${label}</span>${taken?'<small>Занят</small>':active===i?'<small>'+icon('check',16)+'</small>':''}</button>`
+  }).join('')
+  dialog('Выбери чемпиона','<div class="heroes">'+grid+'</div>')
+}
+function showHero(id) {
+  user.avatar=id
+  save('three.user',user)
+  if ($('#hero')) {
+    $('#hero').innerHTML=avatar(id)
+    $('#heroName').textContent=heroNames[id]+' · Сменить'
+  }
+  beep(420)
+}
 function menu(join=false) {
   overlay.release?.()
   state=previous=null
@@ -75,19 +95,20 @@ function menu(join=false) {
   document.body.className='home'
   if (!scene.children.length || scene.dataset.game) scene.innerHTML=board()
   delete scene.dataset.game
-  $('#stats').innerHTML=stat('people','2–4 игрока')+'<i></i>'+stat('land','81 регион')
+  $('#stats').innerHTML=stat('people','2–5 игроков')+'<i></i>'+stat('land','81 регион')
 +'<i></i>'+stat('swords',rounds+' раундов')
   overlay.innerHTML=''
   panel.innerHTML=`<form id="menu">
    <div class="carousel">
     <button type="button" class="arrow" data-action="prev" aria-label="Предыдущий герой">${icon('left')}</button>
-    <div id="hero">${avatar(user.avatar)}</div>
+    <button type="button" id="hero" data-action="heroes" aria-label="Выбрать героя">${avatar(user.avatar)}</button>
     <button type="button" class="arrow" data-action="next" aria-label="Следующий герой">${icon('right')}</button>
    </div>
+   <button id="heroName" type="button" class="ghost" data-action="heroes">${heroNames[user.avatar]} · Сменить</button>
    <label class="field">${icon('user')}<input id="name" aria-label="Твоё имя" maxlength="18" autocomplete="nickname" placeholder="Твоё имя"></label>
    ${join?`<input id="code" maxlength="8" spellcheck="false" aria-label="Код комнаты" placeholder="Код комнаты" autocomplete="off" required>`:
      `<div class="capacity" role="group" aria-label="Количество игроков"><span>Игроков</span>
-     ${[2,3,4].map(n=>`<button type="button" data-size="${n}" aria-pressed="${size===n}">${n}</button>`).join('')}</div>`}
+     ${[2,3,4,5].map(n=>`<button type="button" data-size="${n}" aria-pressed="${size===n}">${n}</button>`).join('')}</div>`}
    <button class="primary" type="submit">${icon(join?'enter':'plus')}${join?'Войти в комнату':'Создать комнату'}</button>
    ${join?btn('back','Назад','secondary','left'):btn('join','Войти по коду','secondary','enter')+
    '<div class="separator"><b></b></div>'+btn('practice','Играть с ботами','ghost training','bot')}
@@ -106,7 +127,7 @@ function rememberUser() {
 
 async function request(action,data={},signal) {
   const r=await fetch('api',{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({...seat,...data,action}),priority:'high',signal:signal || AbortSignal.timeout(9000)})
+    body:JSON.stringify({code:seat?.code,token:seat?.token,id:seat?.id,...data,action}),priority:'high',signal:signal || AbortSignal.timeout(9000)})
   const result=await r.json()
   if (!r.ok) throw Object.assign(new Error(result.error),{status:r.status})
   return result
@@ -119,7 +140,7 @@ async function enter(join,practice) {
   if (join && code.length!==8) return notify('В коде комнаты 8 символов')
   $('#menu').inert=true
   try {
-    const guest=practice ? 'Рыцарь' : 'Гость '+Math.floor(1000+Math.random()*9000)
+    const guest=practice ? heroNames[user.avatar] : 'Гость '+Math.floor(1000+Math.random()*9000)
     seat=await request(join?'join':'create',{...user,name:user.name || guest,size,practice,code,seen:read('three.seen',[])})
     save('three.room',seat,sessionStorage)
     history.replaceState(null,'',location.pathname)
@@ -142,7 +163,9 @@ async function watch() {
       const packet=await request('watch',{rev,ack},signal)
       if (c.signal.aborted) return
       ack=packet.now
-      skew=packet.now-Date.now()
+      // Отсчёт от времени пакета сервера. Системные часы участников могут отличаться.
+      const current=packet.game || state?.game
+      deadline=performance.now()+Math.max(0,(current?.until || 0)-packet.now-(packet.delay||0))
       if (rev===packet.rev) continue
       state=packet
       render()
@@ -162,12 +185,12 @@ function name(i) {
 function roster(s) {
   return '<div class="roster" style="--seats:'+state.players.length+'">'+state.players.map((p,id)=>{
     if (!p) return '<div class="row empty"><div>'+icon('user')+'</div>Свободное место</div>'
-    const dueling=['ask','reveal'].includes(s?.phase)
-    const active=dueling ? s.duel.includes(id): s && s.actor===id && ['attack','pick'].includes(s.phase)
+    const dueling=['charge','ask','reveal'].includes(s?.phase)
+    const active=dueling ? s.duel.includes(id): s && s.actor===id && ['topic','attack','pick'].includes(s.phase)
     const count=s?.owners.filter(x=>x===id).length
     const status=!p.online ? 'Нет связи' : p.bot?'Бот': id===seat.id?'Это ты':id===state.host?'Ведущий':'В сети'
     const out=s?.turn && !alive(s,id)
-    const role=out ? 'Выбыл' : dueling && s.duel.includes(id) ? s.done.includes(id) ? 'Ответил' : 'Отвечает' : ''
+    const role=out ? 'Выбыл' : dueling && s.duel.includes(id) ? s.phase==='charge' ? 'В бою' : s.done.includes(id) ? 'Ответил' : 'Отвечает' : ''
     const capital=s && alive(s,id) ? `<small class="capital ${s.turn && count<=limit?'risk':''}">${icon('crown',14)} ${names[s.castles[id]]}</small>` : ''
     return `<div class="row ${active?'active':''} ${out?'out':''}" style="--p:${colors[id]}">
       ${avatar(p.avatar)}<div class="who"><b>${esc(p.name)}</b><small>${s && p.online ? icon('flag',15)+count+' · '+(role || status) : status}</small>${capital}</div>
@@ -179,14 +202,15 @@ function lobby() {
   document.body.className='home waiting'
   warmAtlas()
   if (!scene.children.length || scene.dataset.game) menuScene()
+  if (modal.open && modal.querySelector('.heroes')) chooseHero()
   const ready=state.players.every(p=>p?.online)
   const host=seat.id===state.host
   const training=state.players.filter(p=>p?.bot).length===state.players.length-1
   panel.innerHTML=(training?'<h2>Тренировка</h2>':`<small>Код комнаты · ${state.players.filter(Boolean).length} из ${state.players.length}</small>
     ${btn('copy',seat.code+icon('copy'),'code')}${btn('link','Скопировать ссылку','ghost share')}`)+
-    roster()+ (host ? `<button class="primary" data-action="start" ${ready?'':'disabled'}>${ready?'Начать игру':'Ждём игроков…'}</button>` :
+    roster()+btn('heroes',heroNames[state.players[seat.id].avatar]+' · Сменить героя','ghost switchHero')+ (host ? `<button class="primary" data-action="start" ${ready?'':'disabled'}>${ready?'Начать игру':'Ждём игроков…'}</button>` :
     '<p class="wait">Ждём старта игры…</p>')+btn('leave','Выйти из комнаты')
-  if (training && ready && host && previous!=='auto') {
+  if (training && ready && host && previous==null) {
     previous='auto'
     request('start').catch(error)
   }
@@ -201,7 +225,7 @@ function menuScene() {
 }
 function clock() {
   if (!state?.game?.until) return
-  const left=Math.max(0,state.game.until-Date.now()+skew)
+  const left=Math.max(0,deadline-performance.now())
   for (const el of document.querySelectorAll('.clock')) {
     el.style.setProperty('--time',Math.min(1,left/state.game.duration))
     el.classList.toggle('urgent',left<4000)
@@ -213,24 +237,31 @@ const timer='<div class="clock"><i></i><b></b></div>'
 function render() {
   const s=state.game
   if (!s) return lobby()
+  if (modal.open && modal.querySelector('.heroes')) modal.close()
   const aiming=['geo','spot'].includes(s.question?.type)
   document.body.className='playing '+s.phase+(aiming?' aiming':'')
   const same=previous===s.step
-  previous=s.step
   const mine=seat.id===s.actor
   const opening=!s.turn
   const pick=s.phase==='pick'
+  const choosing=s.phase==='topic'
   const over=s.phase==='end'
   const battle=['ask','reveal'].includes(s.phase)
+  const charging=s.phase==='charge'
   const highlighted=!mine ? [] : pick ? s.owners.flatMap((p,i)=>p<0 ? [i]:[]) : s.phase==='attack' ? targets(s,seat.id) : []
   if (!same) {
     overlay.release?.()
     scene.dataset.game='1'
-    if (!battle) mapControls(s,highlighted)
+    if (!battle && !(mine && choosing)) mapControls(s,highlighted)
     else {
       scene.inert=true
       if (!scene.children.length) scene.innerHTML=board(s)
       $('#stats').innerHTML=''
+    }
+    if (over) {
+      scene.inert=true
+      overlay.innerHTML=podium(s,state.players,seat.id,esc)
+      $('#stats').innerHTML=btn('finalMap','Итоговая карта','ghost','land')
     }
     if (s.phase==='ask') {
       const history=read('three.seen',[])
@@ -241,78 +272,72 @@ function render() {
     }
     beep(s.phase==='reveal'?s.result.winner===seat.id?855:290:s.phase==='ask'?540:390)
   }
+  if (over) {
+    panel.innerHTML=resultsPanel(state,seat.id,{esc,btn})
+    previous=s.step
+    return
+  }
   let title='',hint=''
-  if (pick || s.phase==='attack') {
+  if (choosing) {
+    title=mine?'Твоя атака':'Ходит '+name(s.actor)
+    hint=mine?'Сначала выбери тему, затем регион соперника.':'Игрок выбирает тему дуэли'
+  } else if (pick || s.phase==='attack') {
     title=mine ? (pick?'Выбери столицу':'Твоя атака') : 'Ходит '+name(s.actor)
     hint=mine ? (pick?'Выбери регион на карте или в списке и подтверди выбор.':'Выбери цель и подтверди атаку. Золотым отмечены доступные регионы.') :
       (pick?'Игрок выбирает столицу':'Игрок выбирает цель')
+    if (!pick) hint='<span class="themePill">'+esc(s.category)+'</span><br>'+hint
     if (s.turn && !alive(s,seat.id)) hint='Ты выбыл и наблюдаешь за игрой.'
   } else if (s.phase==='ready') title='Готовься к вопросу'
   else if (s.phase==='split') {title='Карта поделена'; hint='Первый ход у '+name(s.order[0])}
-  else if (battle) {
+  else if (battle || charging) {
     title=opening?'Высадка':names[s.target]
     const capital=s.castles.includes(s.target) || s.result?.eliminated!=null
     hint=opening?'Точность решает, кто выберет первым':name(s.duel[0])+' ⚔ '+name(s.duel[1])+'<br>'+(capital?'Битва за столицу':'На кону '+s.group.length*300+' очков')
-  } else if (over) {
-    title=s.winners.length>1?'Ничья':s.winners.includes(seat.id)?'Ты победил!':'Победитель'
-    hint=s.winners.map(name).join(' · ')
   }
   const active=s.order?.filter(id=>alive(s,id))
-  panel.innerHTML=`<div class="stage">${opening?'Старт игры':over?'Итоги игры':'Раунд '+Math.ceil(s.turn/s.castles.length)+' / '+rounds+'  ·  Ход '+(active.indexOf(s.actor)+1)+'/'+active.length}</div>
-    <div class="action"><h2>${over?icon('crown',30):''}${title}</h2><p>${hint}</p>${!over && !battle?timer:''}</div>
+  panel.innerHTML=`<div class="stage">${opening?'Старт игры':'Раунд '+Math.ceil(s.turn/s.castles.length)+' / '+rounds+'  ·  Ход '+(active.indexOf(s.actor)+1)+'/'+active.length}</div>
+    <div class="action"><h2>${title}</h2><p>${hint}</p>${!battle && !charging && !(choosing && mine)?timer:''}</div>
+    ${battle && !opening?arena(s,state.players):''}
     ${roster(s)}
-    ${over ? state.host===seat.id ? btn('start','Сыграть ещё','primary'):'<p class="wait">Ждём реванша…</p>':''}
     ${btn('leave','Выйти из игры')}`
-  if (battle && aiming) {
+  if (charging) {
+    if (!same) charge(scene,overlay,s,state.players,name,Math.max(0,s.duration+performance.now()-deadline))
+  } else if (choosing && mine) {
+    if (!same) overlay.innerHTML=topicPanel(s,timer)
+  } else if (battle && aiming) {
     if (!same) aimPanel(overlay,s,seat.id,{act,colors,name,esc,timer,icon})
     else if (s.phase==='ask' && s.done.includes(seat.id)) overlay.accept?.()
   } else if (battle && (!same || (s.done.includes(seat.id) && !$('#accepted')))) showQuestion(s)
   else if (!battle) overlay.innerHTML=''
   clock()
+  previous=s.step
 }
 
 function showQuestion(s) {
   const {question:q,result:r}=s
   const spec=!s.duel.includes(seat.id)
   const done=s.done.includes(seat.id)
-  const label={date:'Дата',number:'Число',year:'Год',choice:'Один из четырёх'}[q.type]
+  const label={number:'Число',year:'Год',choice:'Один из четырёх'}[q.type]
   let body
   if (r) {
-    const ids=s.turn ? s.duel : s.order
-    const result=!s.turn ? 'Порядок высадки' : r.eliminated!=null ? name(r.eliminated)+' теряет столицу и выбывает!' :
-      r.winner<0 ? 'Без победителя' : name(r.winner)+(r.winner===s.actor?' · +'+s.group.length*300+' очков':' отбивает атаку!')
-    body=`<h3 class="correct">${icon('check')}${fmt(r.answer)}</h3><h3>${result}</h3>`+
-      ids.map(id=>{
-        const a=r.ranked.find(t=>t.id===id)
-        return `<div class="result">${name(id)}<b>${a?fmt(a.value):'—'}</b><small>${a?(a.ms/1000).toFixed(3).replace('.',',')+' с':''}</small></div>`
-      }).join('')
+    body='<h3 class="correct">'+icon('check')+esc(r.answer)+'</h3>'+results(s,{name,esc})
   } else if (done) body='<h3 id="accepted">'+icon('check')+' Ответ принят</h3><p>Ждём остальных игроков…</p>'
   else {
     body=spec?'<p>Ты наблюдаешь за дуэлью</p>':''
     if (q.options) body+='<div class="options">'+q.options.map((a,i)=>`<button class="secondary" data-option="${i}" ${spec?'disabled':''}>${esc(a)}</button>`).join('')+'</div>'
     else if (!spec) {
-      const date=q.type==='date'
-      body+=`<form id="answer"><input required inputmode="numeric" maxlength="${date?10:q.type==='year'?4:9}" autocomplete="off" placeholder="${date?'ДД.ММ.ГГГГ':q.type==='year'?'ГГГГ':'Введи число'}" aria-label="${label}"><button type="submit" class="primary">Ответить</button></form>`
+      body+=`<form id="answer"><input required inputmode="numeric" maxlength="${q.type==='year'?4:9}" autocomplete="off" placeholder="${q.type==='year'?'ГГГГ':'Введи число'}" aria-label="${label}"><button type="submit" class="primary">Ответить</button></form>`
     }
   }
   overlay.innerHTML=`<article class="panel question"><small>${esc(q.topic)} · ${label}</small>${timer}
-     <h2>${esc(q.text)}</h2>${body}</article>`
+     ${q.diagram && !r?diagram(q.diagram):''}<h2>${esc(q.text)}</h2>${body}</article>`
   const input=$('#answer input')
   if (!input) return
   if (matchMedia('(pointer:fine)').matches) input.focus({preventScroll:true})
-  const date=q.type==='date'
-  input.oninput=()=>{
-    if (date) input.value=input.value.replace(/\D/g,'').slice(0,8).replace(/^(\d\d)(\d)/,'$1.$2').replace(/^(\d\d\.\d\d)(\d)/,'$1.$2')
-    else input.value=input.value.replace(/\D/g,'')
-  }
+  input.oninput=()=>{input.value=input.value.replace(/\D/g,'')}
   $('#answer').onsubmit=e=>{
     e.preventDefault()
-    let val=input.value
-    if (date) {
-      val=val.split('.').reverse().join('-')
-      if (!/^[1-9]\d{3}-\d\d-\d\d$/.test(val) || !Number.isFinite(Date.parse(val)) || new Date(val).toISOString().slice(0,10)!==val)
-        return notify('Проверь дату. Формат ДД.ММ.ГГГГ')
-    }
+    const val=input.value
     if (q.type==='year' && !/^[1-9]\d{3}$/.test(val)) return notify('Введи четыре цифры года')
     act(val)
   }
@@ -344,19 +369,27 @@ function mapControls(s,available) {
   const map=$('.map'), select=$('.choose select'), label=$('#regionLabel')
   let zoom=1, drag, moved=false
   const box=map.viewBox.baseVal
+  const base={x:box.x,y:box.y,w:box.width,h:box.height}
   function move(x,y) {
-    box.x=Math.max(0,Math.min(900-box.width,x))
-    box.y=Math.max(0,Math.min(600-box.height,y))
+    box.x=Math.max(base.x,Math.min(base.x+base.w-box.width,x))
+    box.y=Math.max(base.y,Math.min(base.y+base.h-box.height,y))
   }
-  function scale(z) {
-    const center=select?.value ? centers[+select.value] : [box.x+box.width/2,box.y+box.height/2]
+  function scale(z,anchor) {
+    const center=anchor || (select?.value ? centers[+select.value] : [box.x+box.width/2,box.y+box.height/2])
+    const fracX=(center[0]-box.x)/box.width,fracY=(center[1]-box.y)/box.height
     zoom=Math.min(8,Math.max(1,z))
-    box.width=900/zoom
-    box.height=600/zoom
-    move(center[0]-box.width/2,center[1]-box.height/2)
+    box.width=base.w/zoom
+    box.height=base.h/zoom
+    move(center[0]-box.width*(anchor?fracX:.5),center[1]-box.height*(anchor?fracY:.5))
     map.classList.toggle('magnified',zoom>1)
   }
   document.querySelectorAll('.zoom button').forEach((el,i)=>el.onclick=()=>scale([zoom*2,1,zoom/2][i]))
+  map.onwheel=e=>{
+    if (e.ctrlKey || !e.deltaY) return
+    e.preventDefault()
+    const local=new DOMPoint(e.clientX,e.clientY).matrixTransform(map.getScreenCTM().inverse())
+    scale(zoom*(e.deltaY<0?1.32:1/1.32),[local.x,local.y])
+  }
   function info(id) {
     if (id==null) {label.textContent=''; return}
     const i=+id, p=s.owners[i]
@@ -422,18 +455,41 @@ document.addEventListener('click',async e=>{
     return
   }
 
+  if (el.dataset.hero!=null) {
+    const id=Number(el.dataset.hero)
+    if (seat) {
+      try {await request('hero',{avatar:id})}
+      catch(e) {modal.close();return error(e)}
+    }
+    showHero(id)
+    return modal.close()
+  }
+  if (el.dataset.tab!=null) {
+    for (const b of overlay.querySelectorAll('[data-tab]')) b.setAttribute('aria-pressed',String(b===el))
+    overlay.querySelectorAll('.topics').forEach((grid,i)=>grid.hidden=i!==Number(el.dataset.tab))
+    return
+  }
+  if (el.dataset.topic) return act(el.dataset.topic)
   if (option!=null) return act(state.game.question.options[+option])
   switch(action) {
     case 'close': return modal.close()
+    case 'heroes': return chooseHero()
     case 'prev': case 'next':
-      user.avatar=(user.avatar+(action==='next'?1:5))%6
-      $('#hero').innerHTML=avatar(user.avatar)
-      return beep(420)
+      return showHero((user.avatar+heroNames.length+(action==='next'?1:-1))%heroNames.length)
     case 'join': rememberUser(); return menu(true)
     case 'back': rememberUser(); invite=''; history.replaceState(null,'',location.pathname); return menu()
     case 'practice': return enter(false,true)
     case 'copy': return copy(seat.code)
-    case 'link': return copy(location.origin+location.pathname+'#room='+seat.code)
+    case 'link': {
+      const url=new URL(seat.base || new URL('.',location.href))
+      url.searchParams.set('room',seat.code)
+      return copy(url.href)
+    }
+    case 'finalMap':
+      scene.inert=!scene.inert
+      el.innerHTML=scene.inert?icon('land')+'Итоговая карта':icon('crown')+'К пьедесталу'
+      return
+    case 'lobby': return request('lobby').catch(error)
     case 'start': return request('start').catch(error)
     case 'leave':
       if (state.game && state.game.phase!=='end')
