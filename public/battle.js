@@ -86,7 +86,7 @@ export function charge(scene,overlay,s,players,name,elapsed) {
     <g transform="translate(${x} ${y})"><circle class="pulse" r="28" fill="none" stroke="#fff689" stroke-width="4"/><circle r="7" fill="${tint}" stroke="#fff" stroke-width="2"/></g>
     <g class="runner"><g transform="scale(${dir*.5} .5)">${fighter(players[s.actor],s.actor)}</g></g>
   </g>`)
-  overlay.innerHTML=`<article class="panel encounter"><small>Битва за регион</small><h2>${names[s.target]}</h2>${arena(s,players)}
+  overlay.innerHTML=`<article class="panel encounter"><small>${s.siege?'Штурм столицы · до двух побед':'Битва за регион'}</small><h2>${names[s.target]}</h2>${arena(s,players)}
     <div class="rivals">${name(s.duel[0])}<i>⚔</i>${name(s.duel[1])}</div></article>`
   const runner=map.querySelector('.runner'),start=performance.now()-elapsed
   const still=matchMedia('(prefers-reduced-motion: reduce)').matches

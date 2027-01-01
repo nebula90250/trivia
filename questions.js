@@ -55,8 +55,10 @@ for (const file of ['cities','landmarks']) {
     bank.push(q)
   }
 }
+const works=rows('artworks').map(([id,artist,title])=>({image:Number(id),artist,title}))
 const gallery=JSON.parse(readFileSync(new URL('./data/gallery.json',import.meta.url),'utf8'))
-for (const {image,aspect,title,artist,spots} of gallery) {
+for (const {image,aspect,spots} of gallery) {
+  const {title,artist}=works.find(w=>w.image===image)
   spots.forEach((answer,i)=>{
     const q={id:bank.length,type:'spot',topic:'Галерея',text:'Где центр этого фрагмента?',
       label:artist+' · '+title,answer,aspect,image,clue:image+'_'+i}
@@ -87,13 +89,46 @@ for (const file of ['games-history','games-play','games-hardware','games-terms',
   'school-russian','school-english','school-math','school-it','school-physics',
   'school-literature','school-chemistry','school-biology','school-social','school-geography']) loadQuiz(file)
 
+// Для одного названия задаём только одно направление вопроса, чтобы не повторять факт.
+const certain=artist=>!/^(Предположительно|Последователь)/.test(artist)
+const authors=[...new Set(works.map(w=>w.artist).filter(certain))]
+const avoid=[[1,42],[4,62],[6,13,46,78,80],[2,28],[7,8,21,31,38,49,57,71,75],[9,81],
+  [11,69],[15,20],[23,29],[33,39,41,61,67,79],[36,48,55],[45,51,64,73],[76,78]]
+for (const {image,artist,title} of works) {
+  const label=artist+' · '+title
+  const painting=(art,text,answer,options,extra={})=>{
+    add('Живопись',text,answer,'choice',options)
+    Object.assign(bank.at(-1),{art,image,label,...extra})
+  }
+  if (certain(artist)) {
+    const others=shuffle(authors.filter(a=>a!==artist)).slice(0,3)
+    painting('author','Кто написал эту картину?',artist,[artist,...others])
+  }
+  const others=shuffle(works.filter(w=>w.image!==image && !avoid.some(a=>a.includes(image)&&a.includes(w.image))))
+  const grid=(art,text,extra)=>{
+    const pictures=shuffle([image,...others.slice(0,3).map(w=>w.image)])
+    const letters=['А','Б','В','Г']
+    painting(art,text,letters[pictures.indexOf(image)],letters,{pictures,...extra})
+  }
+  if (image%2) painting('title','Как называется эта картина?',title,[title,...others.slice(0,3).map(w=>w.title)])
+  else grid('find','Найди картину «'+title+'».')
+  grid('fragment','На какой из четырёх картин есть этот фрагмент?',{fragment:image+'_'+Math.floor(Math.random()*4)})
+}
+for (const file of ['cinema-plots','cinema-cast','cinema-details']) loadQuiz(file)
+for (const q of bank) if (q.topic==='Кино' && /«Оскар/.test(q.text)) q.topic='Оскар'
+const filmMix=['Сюжет','Актёры','Детали фильма','Кино','Сюжет','Кино','Актёры','Детали фильма','Кино','Оскар']
+const filmTopics=[...new Set(filmMix)]
+const films=q=>[...(q.text+' '+q.answer).matchAll(/«([^»]+)»/g)]
+  .map(m=>m[1].toLowerCase().replace(/ё/g,'е')).filter(title=>!title.startsWith('оскар'))
+
 const groups={
   'Музыка':['Музыка'],
-  'Кино':['Кино','Оскар'],
+  'Кино':filmTopics,
   'Игры':['Игры'],
   'League of Legends':['League of Legends'],
   'Карта мира':['Города','Ориентир'],
   'Галерея':['Галерея'],
+  'Живопись':['Живопись'],
   'Спорт':['Спорт'],
   'Культура':['Искусство','Архитектура','Мифология','Языки'],
   'Наука':['Наука','Физика','Химия','Медицина','Космос','Астрономия','Генетика','Человек','Биология'],
@@ -135,7 +170,31 @@ export function draw(used,opening,category) {
   const lastTopics=history.slice(-5).map(q=>q.topic)
   // Стараемся не давать подряд две задачи на один и тот же приём.
   const recent=new Set(history.filter(q=>q.image).slice(-12).map(q=>q.image))
-  if (category==='Математика') {
+  if (category==='Кино') {
+    // Собственная очередь, другие темы и паузы между ходами её не сдвигают.
+    const played=history.filter(q=>filmTopics.includes(q.topic))
+    const normal=pool.filter(q=>q.topic!=='Оскар')
+    const awards=pool.length-normal.length
+    const slot=filmMix[played.length%filmMix.length]
+    // Награды выходят раз в десять вопросов. Ближе к концу распределяем остаток
+    // между другими форматами, иначе под конец остались бы только «Оскары».
+    const ready=!played.slice(-3).some(q=>q.topic==='Оскар')
+    const award=ready && (slot==='Оскар' || normal.length<=3*awards)
+    const preferred=award?'Оскар':slot==='Оскар'?'Кино':slot
+    const match=pool.filter(q=>q.topic===preferred)
+    if (match.length) pool=match
+    else if (normal.length) pool=normal
+    const recentFilms=new Set(played.slice(-6).flatMap(films))
+    const fresh=pool.filter(q=>!films(q).some(title=>recentFilms.has(title)))
+    if (fresh.length) pool=fresh
+  } else if (category==='Живопись') {
+    const played=history.filter(q=>q.art)
+    const preferred=['author','find','fragment','title','author','fragment'][played.length%6]
+    const fresh=pool.filter(q=>!recent.has(q.image))
+    if (fresh.length) pool=fresh
+    const match=pool.filter(q=>q.art===preferred)
+    if (match.length) pool=match
+  } else if (category==='Математика') {
     const problems=pool.filter(q=>q.topic==='Математика')
     const tasks=pool.filter(q=>q.topic!=='Математика' && !lastTopics.includes(q.topic))
     if (problems.length && (Math.random()<.6 || !tasks.length)) pool=problems
@@ -151,6 +210,12 @@ export function draw(used,opening,category) {
   }
   const q=sample(pool)
   used.add(q.id)
+  if (q.pictures) {
+    // Не передаём клиенту номер верной картины до раскрытия результата.
+    const {image,...item}=q
+    const pictures=shuffle(q.pictures)
+    return {...item,pictures,answer:q.options[pictures.indexOf(image)],total:bank.length}
+  }
   return {...q,options:q.options && shuffle(q.options),total:bank.length}
 }
 

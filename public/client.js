@@ -1,8 +1,8 @@
 import {podium,resultsPanel} from './podium.js'
 import {arena,charge} from './battle.js'
-import {rounds,names,heroNames,targets,campaign,limit,alive,centers} from './board.js'
+import {rounds,names,heroNames,targets,campaign,alive,centers,adjacent} from './board.js'
 import {sea,logo,icon,board,avatar,colors} from './art.js'
-import {topicPanel,results,diagram} from './duel.js'
+import {topicPanel,results,diagram,seriesPanel,paintingPanel} from './duel.js'
 import {warmAtlas,aimPanel} from './aim.js'
 
 const $ = s=>document.querySelector(s)
@@ -64,9 +64,11 @@ $('#rules').onclick=()=>dialog('Правила игры',`
   <p>Останься последним игроком со столицей или набери больше очков за ${rounds} раундов. В каждом раунде у всех оставшихся игроков по одной атаке.</p>
   <h3>Высадка</h3><p>Первый вопрос для всех. Чем точнее ответ, тем раньше выбираешь столицу. На троих у каждого по 27 регионов. При игре вдвоём, вчетвером или впятером последний выбирающий получает один дополнительный регион. Москва и Петербург играют вместе со своими областями.</p>
   <h3>Поставь метку</h3><p>На карте мира найди город или достопримечательность. В галерее отметь центр показанного фрагмента на картине. Можно приближать, перетаскивать и менять метку до подтверждения. Побеждает ближайшая к цели точка. Расстояние на карте измеряется по поверхности Земли, на картине — в процентах от диагонали.</p>
-  <h3>Тема дуэли</h3><p>Перед атакой выбери общую тему или школьный предмет. На выбор есть 18 секунд. Если время вышло, тема выпадет случайно. На «Карте мира» и в «Галерее» нужно ставить метки.</p>
+  <h3>Тема дуэли</h3><p>Перед атакой выбери тему за 18 секунд. Каждый может взять одну тему дважды за партию. После выбора тема уходит на паузу для всех на три вопроса. Автовыбор также учитывает ограничения. Если личные варианты закончились, тему назначит игра.</p>
+  <h3>Картины</h3><p>В «Галерее» укажи точку. В «Живописи» определи автора или название картины, найди полотно по названию или по фрагменту.</p>
   <h3>Атака</h3><p>Выбери соседний регион на карте или в списке. Подсветка покажет до четырёх связанных регионов одного соперника. Подтверди атаку, пока не истекло время, иначе цель выберется сама. Калининградская область связана с Ленинградской, Сахалинская — с Хабаровским краем.</p>
-  <h3>Столица</h3><p>Она стоит 1 000 очков, остальные регионы — по 300. Пока у игрока больше ${limit} регионов, его столица защищена. Если она перекрывает путь, можно атаковать за ней. При ${limit} регионах или меньше столицу можно взять отдельной атакой. Проигравший выбывает, победителю достаются все его земли. Захваченная столица становится обычным регионом.</p>
+  <h3>Штурм столицы</h3><p>Столица стоит 1 000 очков, остальные регионы — по 300. Штурмовать столицу можно с любого своего соседнего региона. Вся серия занимает один ход. Кто первым выиграл два вопроса, тот выиграл дуэль.</p>
+  <p>Первую тему выбирает атакующий, вторую — защитник за 12 секунд, при 1:1 третью выберет игра. Если оба ошиблись в вопросе с вариантами, игра заменит его без изменения счёта. Если оба пропустят вопрос, штурм прекратится. При победе атакующего защитник выбывает, все его земли переходят победителю. Захваченная столица становится обычным регионом.</p>
   <h3>Дуэль</h3><p>Отвечают только нападающий и защитник. Побеждает тот, кто выбрал верный вариант или точнее назвал число либо год. Чем ближе метка к центру мишени, тем точнее ответ. Цвет метки совпадает с цветом игрока. При равной точности важна скорость ответа, при полном совпадении — жребий. Если оба выбрали неверный вариант или промолчали, захвата нет.</p>
   <h3>Пьедестал</h3><p>При равенстве очков сравниваем число выигранных дуэлей. Если совпало и оно, игроки делят место. Среди выбывших выше тот, кто дольше удерживал столицу.</p>
   ${btn('close','Понятно','primary')}`)
@@ -186,12 +188,12 @@ function roster(s) {
   return '<div class="roster" style="--seats:'+state.players.length+'">'+state.players.map((p,id)=>{
     if (!p) return '<div class="row empty"><div>'+icon('user')+'</div>Свободное место</div>'
     const dueling=['charge','ask','reveal'].includes(s?.phase)
-    const active=dueling ? s.duel.includes(id): s && s.actor===id && ['topic','attack','pick'].includes(s.phase)
+    const active=dueling ? s.duel.includes(id) : s?.phase==='topic' ? s.chooser===id : s && s.actor===id && ['attack','pick'].includes(s.phase)
     const count=s?.owners.filter(x=>x===id).length
     const status=!p.online ? 'Нет связи' : p.bot?'Бот': id===seat.id?'Это ты':id===state.host?'Ведущий':'В сети'
     const out=s?.turn && !alive(s,id)
     const role=out ? 'Выбыл' : dueling && s.duel.includes(id) ? s.phase==='charge' ? 'В бою' : s.done.includes(id) ? 'Ответил' : 'Отвечает' : ''
-    const capital=s && alive(s,id) ? `<small class="capital ${s.turn && count<=limit?'risk':''}">${icon('crown',14)} ${names[s.castles[id]]}</small>` : ''
+    const capital=s && alive(s,id) ? `<small class="capital ${s.turn && adjacent[s.castles[id]].some(i=>s.owners[i]!==id)?'risk':''}">${icon('crown',14)} ${names[s.castles[id]]}</small>` : ''
     return `<div class="row ${active?'active':''} ${out?'out':''}" style="--p:${colors[id]}">
       ${avatar(p.avatar)}<div class="who"><b>${esc(p.name)}</b><small>${s && p.online ? icon('flag',15)+count+' · '+(role || status) : status}</small>${capital}</div>
       ${s?`<b class="pts">${p.points}</b>`:id===state.host ? icon('crown'):icon('check')}
@@ -241,7 +243,7 @@ function render() {
   const aiming=['geo','spot'].includes(s.question?.type)
   document.body.className='playing '+s.phase+(aiming?' aiming':'')
   const same=previous===s.step
-  const mine=seat.id===s.actor
+  const mine=seat.id===(s.phase==='topic'?s.chooser:s.actor)
   const opening=!s.turn
   const pick=s.phase==='pick'
   const choosing=s.phase==='topic'
@@ -279,8 +281,8 @@ function render() {
   }
   let title='',hint=''
   if (choosing) {
-    title=mine?'Твоя атака':'Ходит '+name(s.actor)
-    hint=mine?'Сначала выбери тему, затем регион соперника.':'Игрок выбирает тему дуэли'
+    title=s.siege?(mine?'Твоя защита':'Защищается '+name(s.chooser)):mine?'Твоя атака':'Ходит '+name(s.chooser)
+    hint=s.siege?(mine?'Выбери тему второго вопроса.':'Защитник выбирает тему.'):mine?'Сначала выбери тему, затем регион соперника.':'Игрок выбирает тему дуэли'
   } else if (pick || s.phase==='attack') {
     title=mine ? (pick?'Выбери столицу':'Твоя атака') : 'Ходит '+name(s.actor)
     hint=mine ? (pick?'Выбери регион на карте или в списке и подтверди выбор.':'Выбери цель и подтверди атаку. Золотым отмечены доступные регионы.') :
@@ -291,13 +293,15 @@ function render() {
   else if (s.phase==='split') {title='Карта поделена'; hint='Первый ход у '+name(s.order[0])}
   else if (battle || charging) {
     title=opening?'Высадка':names[s.target]
-    const capital=s.castles.includes(s.target) || s.result?.eliminated!=null
-    hint=opening?'Точность решает, кто выберет первым':name(s.duel[0])+' ⚔ '+name(s.duel[1])+'<br>'+(capital?'Битва за столицу':'На кону '+s.group.length*300+' очков')
+    hint=opening?'Точность решает, кто выберет первым':s.siege ?
+      (s.result?.regions?`Захвачено регионов: ${s.result.regions} · +${s.result.regions*300} очков`:esc(s.category)+' · до двух побед') :
+      name(s.duel[0])+' ⚔ '+name(s.duel[1])+'<br>На кону '+s.group.length*300+' очков'
   }
-  const active=s.order?.filter(id=>alive(s,id))
+  const active=s.order?.filter(id=>alive(s,id) || id===s.result?.eliminated)
   panel.innerHTML=`<div class="stage">${opening?'Старт игры':'Раунд '+Math.ceil(s.turn/s.castles.length)+' / '+rounds+'  ·  Ход '+(active.indexOf(s.actor)+1)+'/'+active.length}</div>
     <div class="action"><h2>${title}</h2><p>${hint}</p>${!battle && !charging && !(choosing && mine)?timer:''}</div>
-    ${battle && !opening?arena(s,state.players):''}
+    ${s.siege?seriesPanel(s,name):''}
+    ${battle && !opening && !s.siege?arena(s,state.players):''}
     ${roster(s)}
     ${btn('leave','Выйти из игры')}`
   if (charging) {
@@ -315,6 +319,10 @@ function render() {
 
 function showQuestion(s) {
   const {question:q,result:r}=s
+  if (q.art) {
+    overlay.innerHTML=paintingPanel(s,seat.id,{esc,timer,icon,name})
+    return
+  }
   const spec=!s.duel.includes(seat.id)
   const done=s.done.includes(seat.id)
   const label={number:'Число',year:'Год',choice:'Один из четырёх'}[q.type]
@@ -403,7 +411,7 @@ function mapControls(s,available) {
     select.value=ok?id:''
     $('#confirm').disabled=!ok
     $('#preview').textContent=!ok?'':pick?'Твоя столица · 1 000 очков':s.castles.includes(i)?
-      'Столица! Победа выведет соперника из игры.':bundle.map(j=>names[j]).join(' · ')
+      'Штурм до двух побед · на кону все земли соперника':bundle.map(j=>names[j]).join(' · ')
     if (ok && zoom>1) scale(zoom)
   }
   if (select) {

@@ -1,4 +1,4 @@
-import {rounds,centers,adjacent,targets,campaign,alive,count,quotas} from './public/board.js'
+import {rounds,topicLimit,topicPause,centers,adjacent,targets,campaign,alive,count,quotas} from './public/board.js'
 import {draw,distance,sample,shuffle,available} from './questions.js'
 
 // Сначала считаем число переходов до столицы, затем учитываем расстояние на карте.
@@ -75,6 +75,8 @@ export class Match {
     this.update = update
     this.s = {phase:'ready',turn:0,owners:centers.map(()=>-1),castles:Array(size).fill(-1),wins:Array(size).fill(0),step:0}
     this.outTurns = Array(size).fill(0)
+    this.picks=Array.from({length:size},()=>new Map())
+    this.recent=[]
     this.timers = []
   }
   stop() { this.timers.forEach(clearTimeout); this.timers = [] }
@@ -88,7 +90,7 @@ export class Match {
     const delay=(fn,ms)=>this.timers.push(setTimeout(fn,Math.min(ms,(s.until-Date.now())/2)))
     if (s.phase==='ask' && s.duel.includes(id) && !s.done.includes(id))
       delay(()=>this.act(id,guess(this.q)),3200+Math.random()*6300)
-    if (['topic','pick','attack'].includes(s.phase) && id===s.actor)
+    if (s.phase==='topic' ? id===s.chooser : ['pick','attack'].includes(s.phase) && id===s.actor)
       delay(()=>this.advance(),850+Math.random()*850)
   }
   // На каждую фазу — один дедлайн и только необходимые действия ботов.
@@ -106,6 +108,7 @@ export class Match {
     s.target=target
     s.group=campaign(s,target)
     s.duel=[s.actor,s.owners[target]]
+    if (s.castles.includes(target)) s.siege={score:[0,0],number:1}
     s.done=[]
     this.phase('charge',2800)
   }
@@ -121,7 +124,7 @@ export class Match {
     s.done = []
     this.answers = []
     const readingTime=question.text.length>105 ? 23000 : 16000
-    this.phase('ask',({geo:30000,spot:22000})[question.type] || readingTime)
+    this.phase('ask',question.art ? 24000 : ({geo:30000,spot:22000})[question.type] || readingTime)
   }
   act(id,value,ping=0) {
     const s = this.s
@@ -138,16 +141,42 @@ export class Match {
       s.done.push(id)
       if (s.done.length === s.duel.length) this.reveal()
       else this.update()
-    } else if (id === s.actor && this.valid().includes(value)) {
+    } else if (id === (s.phase==='topic'?s.chooser:s.actor) && this.valid().includes(value)) {
       if (s.phase==='topic') this.select(value)
       else if (s.phase==='pick') this.pick(value)
       else this.charge(value)
     } else return false
     return true
   }
-  select(value) {
-    this.s.category=value==='Случайная' ? sample(this.s.topics) : value
-    delete this.s.topics
+  offer(id,automatic=false) {
+    const s=this.s, counter=this.picks[id]
+    const all=available(this.used)
+    const free=all.filter(t=>(counter.get(t)||0)<topicLimit)
+    // На последних вопросах колоды укорачиваем паузу, если иначе выбор невозможен.
+    const options=free.length ? free : all
+    const blocked=this.recent.slice()
+    while (blocked.length && options.every(t=>blocked.includes(t))) blocked.shift()
+    s.topics=options.filter(t=>!blocked.includes(t))
+    s.chooser=id
+    if (automatic || !free.length) return this.select('Случайная',automatic)
+    s.catalog=all
+    s.locks=Object.fromEntries(all.filter(t=>!s.topics.includes(t)).map(t=>[t,
+      !free.includes(t) ? 'Лимит' : 'Пауза · '+(topicPause-blocked.length+blocked.indexOf(t)+1)]))
+    this.phase('topic',s.siege?12000:18000)
+  }
+  select(value,automatic=false) {
+    const s=this.s
+    s.category=value==='Случайная' ? sample(s.topics) : value
+    if (!automatic) {
+      const picks=this.picks[s.chooser]
+      picks.set(s.category,(picks.get(s.category)||0)+1)
+    }
+    this.recent=[...this.recent,s.category].slice(-topicPause)
+    delete s.topics
+    delete s.catalog
+    delete s.locks
+    delete s.chooser
+    if (s.siege) return this.ask(s.target)
     this.phase('attack',20000)
   }
   valid() {
@@ -163,19 +192,27 @@ export class Match {
     s.result = {winner,ranked,answer:this.q.answer,label:this.q.label}
     if (!s.turn) {
       s.order = [...ranked.map(a=>a.id),...shuffle(s.duel.filter(p=>!s.done.includes(p)))]
-    } else if (winner >= 0) {
-      s.wins[winner]++
-      if (winner===s.actor) {
-        const defender=s.duel[1]
-        if (s.castles[defender]===s.target) {
+    } else if (s.siege) {
+      const series=s.siege
+      if (winner>=0) series.score[s.duel.indexOf(winner)]++
+      if (series.score.includes(2)) {
+        series.finished=true
+        s.wins[winner]++
+        if (winner===s.actor) {
+          const defender=s.duel[1]
           s.result.eliminated=defender
+          s.result.regions=count(s,defender)
           this.outTurns[defender]=s.turn
           s.castles[defender]=-1
           s.owners=s.owners.map(p=>p===defender ? winner : p)
-        } else {
-          for (const i of s.group) s.owners[i]=winner
         }
+      } else if (!ranked.length) {
+        // Оба отключились или пропустили вопрос. Не оставляем комнату в бесконечном бою.
+        series.abandoned=true
       }
+    } else if (winner>=0) {
+      s.wins[winner]++
+      if (winner===s.actor) for (const i of s.group) s.owners[i]=winner
     }
     this.phase('reveal',this.q.type==='geo' || this.q.type==='spot' ? 9000 : 7200)
   }
@@ -214,21 +251,30 @@ export class Match {
       case 'attack': return this.charge(sample(this.valid()))
       case 'charge': return this.ask(s.target)
       case 'pick': return this.pick(sample(this.valid()))
-      case 'reveal':
+      case 'reveal': {
+        const repeat=s.result.winner<0
         delete s.result
         delete s.question
+        if (s.siege) {
+          if (!s.siege.finished && !s.siege.abandoned) {
+            if (!repeat) s.siege.number++
+            delete s.category
+            return this.offer(s.duel[1],repeat || s.siege.number===3)
+          }
+          delete s.siege
+        }
         if (!s.turn) {
           s.actor = s.order[0]
           return this.phase('pick',25000)
         }
         break
+      }
     }
     const size=s.order.length, conquered=s.castles.filter(i=>i>=0).length===1
     while (!conquered && s.turn<rounds*size && !alive(s,s.order[s.turn%size])) s.turn++
     if (conquered || s.turn >= rounds*size) return this.finish()
     s.actor = s.order[s.turn++ % size]
     delete s.category
-    s.topics=available(this.used)
-    this.phase('topic',18000)
+    this.offer(s.actor)
   }
 }

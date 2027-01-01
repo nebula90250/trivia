@@ -512,3 +512,64 @@ dialog:has(.heroes) h2{margin-bottom:clamp(13px,2.5svh,26px)}
  @keyframes crowning{0%{opacity:0;transform:translateY(-52px)}70%{opacity:1;transform:translateY(3px)}100%{transform:none}}
 }
 
+
+/* Счёт штурма и пауза между повторными выборами */
+.topicTabs{max-width:635px}
+.topicTabs button[data-topic]{width:75%;color:var(--gold)}
+.topicNote{color:#bdcde6;font-size:14px;line-height:1.35;margin-top:16px}
+.topics button:disabled{opacity:.79;background:#152845;border-style:dashed;box-shadow:none;gap:3px}
+.topics button:disabled svg{height:20px;opacity:.65}
+.topics button:disabled small{font-size:11px;color:#ffdf91;letter-spacing:.04em}
+.series{background:#0d1d39aa;border-radius:12px;padding:8px 7px;margin:6px 0 10px;border:1px solid #53668b}
+.series>small{font-size:13px;font-weight:700;color:var(--gold)}
+.series>div{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center;margin-top:5px;font-size:14px}
+.series>div>div{min-width:0}
+.series strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.series>div small{font-size:12px;font-weight:500}
+.series b{font-size:24px;color:#ffdf88;font-variant-numeric:tabular-nums;white-space:nowrap}
+.playing .action:has(+.series){margin-block:5px}
+.playing .action:has(+.series) p{margin-block:5px}
+.outcome{line-height:1.32;text-wrap:balance}
+/* Викторина по живописи */
+.painting{width:min(100%,1040px);padding:clamp(16px,2.4svh,32px)}
+.painting>small{color:var(--gold);text-transform:uppercase;letter-spacing:.06em}
+.painting .clock{margin:8px 0}
+.painting h2{margin:12px 0 20px;font-size:clamp(20px,1.75vw,29px)}
+.paintingGrid,.paintingSolution{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(265px,1fr);align-items:center;gap:22px}
+.painting img{display:block;object-fit:contain;max-width:100%;margin:auto}
+.paintingGrid>img,.paintingSolution>img{max-height:min(480px,calc(100svh - 300px));box-shadow:0 6px 16px #081529b0;border:4px solid #977749;border-radius:7px;outline:1px solid #ffdfa5}
+.paintingGrid:is(.author,.title) .options{grid-template-columns:1fr;gap:12px}
+.paintingGrid:is(.author,.title) button{line-height:1.35;min-height:54px}
+.paintingGrid:is(.find,.fragment) button{padding:6px;position:relative;background:#0d1c35;border:1px solid #445d85}
+.paintingGrid:is(.find,.fragment) button:not(:disabled):hover{border-color:var(--gold)}
+.paintingGrid:is(.find,.fragment) button span{position:absolute;bottom:7px;left:8px;width:32px;height:32px;display:grid;place-items:center;color:#fff4cd;background:#12213aee;border:1px solid #ffe4a8;border-radius:10px}
+.paintingGrid .options img{height:clamp(124px,calc((100svh - 345px) / 2),255px);width:100%;border-radius:8px}
+.paintingGrid .options button:disabled{opacity:1;box-shadow:none}
+.paintingGrid.fragment{grid-template-columns:minmax(120px,24%) 1fr}
+.paintingGrid.fragment>img{width:min(98%,214px)}
+.paintingGrid.find{display:block;width:min(100%,850px);margin:auto}
+.artStatus:not(:empty){font-size:15px;color:#bccee7;margin:12px 0 0}
+.artStatus #accepted{font-size:16px}
+.paintingSolution{grid-template-columns:minmax(0,1fr) minmax(0,1.12fr)}
+.paintingSolution h3{color:#7aebc4;font-size:20px}
+.paintingSolution p{font-size:16px;margin:10px 0}
+.paintingSolution .accuracy{gap:10px}
+.paintingSolution .accuracy>svg{width:26%}
+.paintingSolution .hit{padding:7px 10px}
+@media(min-width:881px) and (max-height:760px){
+ .playing .series{padding:5px 6px;margin-block:6px}
+ .playing .series>div{margin-top:3px}
+ .painting h2{margin:8px 0 13px}
+ .topicPanel{padding:18px 22px}
+ .topicNote{margin-top:11px}
+}
+@media(max-width:880px){
+ .topicTabs button{font-size:13px}
+ .topics button:disabled small{font-size:10px}
+ .paintingGrid,.paintingSolution{grid-template-columns:1fr;gap:12px}
+ .paintingGrid>img,.paintingSolution>img{max-height:25svh}
+ .paintingGrid .options{gap:8px}
+ .paintingGrid.fragment{grid-template-columns:1fr}
+ .paintingGrid.fragment>img{width:87px}
+ .paintingGrid:is(.author,.title) button{min-height:40px;font-size:14px}
+}

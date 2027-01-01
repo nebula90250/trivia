@@ -1,4 +1,4 @@
-import {centers,names,count,limit,champions} from './board.js'
+import {centers,names,champions} from './board.js'
 import {regions} from './russia.js'
 
 export const colors=['#4ce6b8','#ff7868','#b193ff','#ffd06a','#67c9ff','#b0cbd9']
@@ -153,9 +153,9 @@ export function board(game,active=[]) {
         if (i<0) return ''
         const [x,y,r]=centers[i]
         const scale=game?Math.max(.22,Math.min(.62,r/46)):.88
-        const safe=game && game.turn && count(game,p)>limit
+        const exposed=active.includes(i)
         return land(x,y,1,`<g style="--light:${colors[p]};--roof:${dark[p]}">${stamp('fort',0,game?2:17,scale)}</g>
-        ${game?`<circle r="5" stroke="${safe?'white':'#ffce40'}" fill="${colors[p]}" stroke-width="1.8"/>`:''}`)
+        ${game?`<circle r="5" stroke="${exposed?'#ffce40':'white'}" fill="${colors[p]}" stroke-width="1.8"/>`:''}`)
       }).join('')}
     </g>
   </svg>`

@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {bank,draw,distance,decks,available} from './questions.js'
 import {Match,score} from './game.js'
-import {campaign,count,targets,limit,rounds,heroNames,school} from './public/board.js'
+import {campaign,count,targets,adjacent,rounds,heroNames,school} from './public/board.js'
 import {topicPanel} from './public/duel.js'
 import {board,heroes} from './public/art.js'
 import {fighter} from './public/battle.js'
@@ -42,7 +42,7 @@ test('Все портреты и цвета карты доступны с мо�
 test('Полная колода без повторов и корректность эталонных ответов',()=>{
   const seen=new Set(),texts=new Set()
   for (const q of bank) {
-    const key=q.clue ?? q.text.toLowerCase().trim()
+    const key=q.art ? q.art+'-'+q.image : q.clue ?? q.text.toLowerCase().trim()
     assert(!texts.has(key),key)
     texts.add(key)
     assert.equal(distance(q,q.answer),0,q.text)
@@ -158,9 +158,7 @@ test('При потере двух столиц за один раунд выш�
     assert(m.act(s.actor,'Случайная'))
     assert(m.act(s.actor,target))
     m.advance()
-    assert(m.act(s.actor,m.q.answer))
-    m.advance()
-    m.advance()
+    completeBattle(m,s.actor)
   }
   assert.equal(s.phase,'end')
   assert.deepEqual(s.outRound,[rounds,null,rounds])
@@ -187,10 +185,7 @@ for (const n of [2,3,4,5]) {
       assert.equal(s.duel.length,2)
       const other=s.order.find(p=>!s.duel.includes(p))
       if (other!=null) assert(!m.act(other,m.q.answer))
-      if (n!==3) assert(m.act(s.duel[1],m.q.answer))
-      m.advance()
-      assert.equal(s.result.winner,n===3 ? -1 : s.duel[1])
-      m.advance()
+      completeBattle(m,n===3 ? -1 : s.duel[1])
     }
     assert.equal(s.phase,'end')
     assert.deepEqual(s.owners,before)
@@ -211,20 +206,18 @@ for (const n of [2,3,4,5]) {
       const target=choices.sort((a,b)=>weight(b)-weight(a))[0]
       const loser=s.owners[target]
       const castle=s.castles.includes(target)
-      if (castle) assert(count(s,loser)<=limit)
+      if (castle) assert(adjacent[target].some(i=>s.owners[i]===s.actor))
       assert(m.act(s.actor,target))
       m.advance()
       assert(s.group.length>=1 && s.group.length<=4)
-      if (s.duel.includes(leader)) assert(m.act(leader,m.q.answer))
-      m.advance()
-      if (castle && s.actor===leader) {
+      const won=castle && s.actor===leader
+      completeBattle(m,s.duel.includes(leader)?leader:-1)
+      if (won) {
         eliminated.push(loser)
         outRound[loser]=Math.ceil(s.turn/n)
         assert.equal(score(s,loser),0)
         assert.equal(count(s,loser),0)
-        assert.equal(s.result.eliminated,loser)
       }
-      m.advance()
     }
     assert.equal(count(s,leader),81)
     assert.deepEqual(s.winners,[leader])
@@ -232,3 +225,160 @@ for (const n of [2,3,4,5]) {
     assert.deepEqual(s.standings,[leader,...eliminated.reverse()].map((id,i)=>({id,rank:i+1})))
   })
 }
+
+function completeBattle(m,winner) {
+  const s=m.s
+  for (let k=0;k<2;k++) {
+    if (s.phase==='topic') {
+      assert.equal(s.chooser,s.duel[1])
+      assert(m.act(s.chooser,'Случайная'))
+    }
+    assert.equal(s.phase,'ask')
+    if (winner>=0) assert(m.act(winner,m.q.answer))
+    m.advance()
+    assert.equal(s.result.winner,winner)
+    const more=s.siege && !s.siege.finished && !s.siege.abandoned
+    m.advance()
+    if (!more) return
+  }
+  assert.fail('Серия не завершилась после двух побед')
+}
+
+function siege(t){
+  const m=open(3),s=m.s
+  t.after(()=>m.stop())
+  const [a,d,c]=s.order
+  const at=s.castles[d]
+  s.owners[adjacent[at].find(i=>!s.castles.includes(i))]=a
+  assert(count(s,d)>9)
+  assert(targets(s,a).includes(at))
+  assert(m.act(a,'Кино'))
+  const far=targets(s,a)
+  assert(far.every(j=>adjacent[j].some(i=>s.owners[i]===a)))
+  assert(m.act(a,at))
+  assert.deepEqual(s.siege.score,[0,0])
+  assert.equal(s.phase,'charge')
+  m.advance()
+  return {m,s,a,d,c}
+}
+for(const scores of ['AA','DD','ADA','ADD','DAD','DAA']){
+  test('Штурм с границы · '+scores,t=>{
+    const {m,s,a,d,c}=siege(t)
+    const owners=s.owners.slice(),turn=s.turn,topics=new Set()
+    for (const [i,side] of [...scores].entries()) {
+      if(i===1){
+        assert.equal(s.phase,'topic')
+        assert.equal(s.chooser,d)
+        assert(!m.act(a,'Музыка'))
+        assert(!m.act(d,'Кино'))
+        assert(m.act(d,'Музыка'))
+      }
+      assert.equal(s.phase,'ask')
+      assert.equal(s.siege.number,i+1)
+      assert(!topics.has(s.category))
+      topics.add(s.category)
+      assert(!m.act(c,m.q.answer))
+      assert(m.act(side==='A'?a:d,m.q.answer))
+      m.advance()
+      assert.equal(s.turn,turn)
+      assert.equal(s.phase,'reveal')
+      if(i<scores.length-1) {
+        assert.deepEqual(s.owners,owners)
+        assert.equal(s.wins[a]+s.wins[d],0)
+        m.advance()
+      }
+    }
+    assert(s.siege.finished)
+    assert.equal(s.wins[a]+s.wins[d],1)
+    if(scores.endsWith('A')) {
+      assert.equal(s.result.eliminated,d)
+      assert.equal(s.wins[a],1)
+      assert.deepEqual(s.owners,owners.map(x=>x===d?a:x))
+      assert.equal(score(s,d),0)
+      assert.equal(score(s,a),1000+300*(count(s,a)-1))
+    } else {
+      assert.equal(s.wins[d],1)
+      assert.deepEqual(s.owners,owners)
+    }
+    m.advance()
+    assert(!s.siege)
+    assert.equal(s.phase,'topic')
+    assert.equal(s.actor,scores.endsWith('A')?c:d)
+  })
+}
+test('Две ошибки заменяют вопрос, два пропуска прекращают штурм',t=>{
+  const {m,s,a,d}=siege(t)
+  const owners=s.owners.slice(),id=m.q.id
+  const wrong=m.q.options.find(x=>x!==m.q.answer)
+  assert(m.act(a,wrong))
+  assert(m.act(d,wrong))
+  assert.deepEqual(s.siege.score,[0,0])
+  m.advance()
+  assert.equal(s.phase,'ask')
+  assert.notEqual(m.q.id,id)
+  assert.equal(s.siege.number,1)
+  m.advance()
+  assert(s.siege.abandoned)
+  m.advance()
+  assert.equal(s.actor,d)
+  assert.deepEqual(s.owners,owners)
+})
+test('Личный лимит, общая пауза и случайный выбор',t=>{
+  const m=open(2),s=m.s
+  t.after(()=>m.stop())
+  for(let i=0;i<10;i++) {
+    if(i===0 || i===4) assert(m.act(s.actor,'Кино'))
+    else {
+      if(i<=8) {
+        assert(!m.act(s.actor,'Кино'))
+        assert.equal(s.locks.Кино,(i===6 || i===8)?'Лимит':'Пауза · '+(4-i%4))
+      }
+      assert(m.act(s.actor,'Случайная'))
+      if (i<9) assert.notEqual(s.category,'Кино')
+    }
+    assert(m.act(s.actor,m.valid().find(j=>!s.castles.includes(j))))
+    m.advance()
+    completeBattle(m,-1)
+  }
+})
+test('На сотню кино-вопросов только десять наград, начало с трёх новых форматов',()=>{
+  const seen=new Set(), types=[]
+  for(let i=0;i<100;i++){
+    const q=draw(seen,false,'Кино')
+    types.push(q.topic)
+    assert.equal(q.topic==='Оскар',(i+1)%10===0)
+  }
+  assert.deepEqual(types.slice(0,3),['Сюжет','Актёры','Детали фильма'])
+  assert.equal(seen.size,100)
+})
+test('Галерея и живопись разделены, четыре механики с настоящими изображениями',()=>{
+  const seen=new Set(),modes=new Set()
+  assert(decks.Галерея.every(q=>q.type==='spot'))
+  for (let i=0;i<decks.Живопись.length;i++) {
+    const q=draw(seen,false,'Живопись')
+    assert.equal(q.type,'choice')
+    assert(q.label)
+    modes.add(q.art)
+    if(q.art==='author') assert(![1,7,76].includes(q.image))
+    if (q.pictures) {
+      assert(!q.image)
+      assert.equal(new Set(q.pictures).size,4)
+      assert.equal(q.pictures[q.options.indexOf(q.answer)],bank[q.id].image)
+    }
+    if (i===3) assert.equal(modes.size,4)
+  }
+  assert.equal(seen.size,decks.Живопись.length)
+})
+
+test('В конце полной киноколоды не скапливаются вопросы о наградах',()=>{
+  const seen=new Set()
+  let previous=-4
+  for (let i=0;i<decks.Кино.length;i++){
+    const q=draw(seen,false,'Кино')
+    if (q.topic==='Оскар') {
+      assert(i-previous>=4,'два вопроса о наградах слишком близко на шаге '+i)
+      previous=i
+    }
+  }
+  assert.equal(seen.size,decks.Кино.length)
+})

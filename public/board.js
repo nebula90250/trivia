@@ -1,6 +1,6 @@
 import {regions} from './russia.js'
 
-export const rounds=15, limit=9, maxCapture=4
+export const rounds=15, maxCapture=4, topicLimit=2, topicPause=3
 // Имя, строка и столбец в исходном листе портретов (от 1), оружие.
 export const champions=[
   ['Дрейвен',5,4,'axe'], ['Ренгар',9,7,'claw'], ['Катарина',7,4,'knife'],
@@ -31,18 +31,8 @@ export function quotas(size,last) {
 
 export function targets(s,player) {
   if (!alive(s,player)) return []
-  const locked=s.castles.filter((_,p)=>count(s,p)>limit)
   const front=adjacent.flatMap((links,i)=>s.owners[i]===player ? links : [])
-  // Если единственный выход из анклава перекрыт защищённой столицей,
-  // открываем доступ к следующему ряду регионов.
-  const allowed=new Set()
-  const visit=i=>{
-    if (s.owners[i]===player || allowed.has(i)) return
-    allowed.add(i)
-    if (locked.includes(i)) adjacent[i].forEach(visit)
-  }
-  front.forEach(visit)
-  return [...allowed].filter(i=>!locked.includes(i)).sort((a,b)=>a-b)
+  return [...new Set(front)].filter(i=>s.owners[i]!==player).sort((a,b)=>a-b)
 }
 
 // Волну захвата останавливают границы соперника и любая столица.

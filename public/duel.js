@@ -11,6 +11,7 @@ const glyphs={
   'География':'M12 22S4 14 4 9a8 8 0 0 1 16 0c0 5-8 13-8 13zm0-16a3 3 0 1 0 .1 0Z',
   'Биология':'M3 21 15 9M6 18C-1 5 15 6 21 3c-1 12-4 19-15 15Z',
   'Карта мира':'M12 2a10 10 0 1 1-.1 0ZM2 12h20M12 2q-9 10 0 20 9-10 0-20Z',
+  'Живопись':'M4 20h16V6H4zM12 3v3m-5 14-2 2m12-2 2 2M4 16l5-5 4 4 3-3 4 4M15 9h.1',
   'Галерея':'M2 4h20v16H2zM2 17l6-6 4 4 4-5 6 7M15 7h.1',
   'Культура':'M2 8l10-6 10 6zM5 11v7m5-7v7m4-7v7m5-7v7M2 21h20',
   'Техника':'M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3',
@@ -28,17 +29,20 @@ const glyphs={
   'Случайная':'M3 6h3c6 0 6 12 12 12h3m-4-4 4 4-4 4M3 18h3q2 0 4-3m4-6q2-3 4-3h3m-4-4 4 4-4 4'
 }
 export function topicPanel(s,timer) {
-  const packs=[s.topics.filter(t=>!school.includes(t)).concat('Случайная'),s.topics.filter(t=>school.includes(t))]
+  const catalog=s.catalog || s.topics
+  const packs=[catalog.filter(t=>!school.includes(t)),catalog.filter(t=>school.includes(t))]
   const buttons=list=>list.map((topic,i)=>
-    `<button data-topic="${topic}" style="--h:${['#75e4c4','#ffcb75','#90caff','#c0a3ff'][(i+Math.floor(i/4))%4]}">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="${glyphs[topic]}"/></svg>${topic}</button>`
+    `<button data-topic="${topic}" ${s.locks?.[topic]?'disabled':''} style="--h:${['#75e4c4','#ffcb75','#90caff','#c0a3ff'][(i+Math.floor(i/4))%4]}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="${glyphs[topic]}"/></svg><span>${topic}</span>${s.locks?.[topic]?'<small>'+s.locks[topic]+'</small>':''}</button>`
     ).join('')
-  return `<article class="panel topicPanel"><small>Шаг 1 из 2</small><h2>Выбери тему дуэли</h2>${timer}
+  return `<article class="panel topicPanel"><small>${s.siege?'Защита столицы · вопрос 2':'Шаг 1 из 2'}</small><h2>${s.siege?'Твоя тема для защиты':'Выбери тему дуэли'}</h2>${timer}
     <div class="topicTabs" role="group" aria-label="Разделы викторины">
       <button data-tab="0" aria-pressed="true">Общие темы</button>
       <button data-tab="1" aria-pressed="false" ${packs[1].length?'':'disabled'}>Школьные предметы</button>
+      <button data-topic="Случайная"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="${glyphs.Случайная}"/></svg>Случайная</button>
     </div>
-    ${packs.map((list,i)=>`<div class="topics" ${i?'hidden':''}>${buttons(list)}</div>`).join('')}</article>`
+    ${packs.map((list,i)=>`<div class="topics" ${i?'hidden':''}>${buttons(list)}</div>`).join('')}
+    <div class="topicNote">Каждую тему можно выбрать дважды за партию. После выбора она закрыта для всех на три вопроса.</div></article>`
 }
 
 // Промахи сравниваются в масштабе одной дуэли. Совпадающие попадания делят круг.
@@ -73,8 +77,14 @@ export function results(s,{name,esc}) {
       ids.map((id,i)=>`<path fill="${colors[id]}" d="M0 0L${point(i)}A11 11 0 0 1 ${point(i+1)}Z"/>`).join('')
     return `<g transform="translate(${x} ${y})"><circle r="15" fill="#09152b"/><circle r="12" fill="#fff"/>${pieces}</g>`
   }).join('')
-  const title=!s.turn?'Порядок высадки':r.eliminated!=null ? name(r.eliminated)+' теряет столицу и выбывает!' :
-    r.winner<0?'Без победителя':name(r.winner)+(r.winner===s.actor?' · +'+s.group.length*300+' очков':' отбивает атаку!')
+  let title=!s.turn?'Порядок высадки':r.winner<0?'Без победителя':name(r.winner)+(r.winner===s.actor?' · +'+s.group.length*300+' очков':' отбивает атаку!')
+  if (s.siege) {
+    title=s.siege.abandoned ? 'Оба пропустили · штурм окончен' :
+      r.eliminated!=null ? name(r.winner)+' берёт столицу! '+name(r.eliminated)+' выбывает' :
+      s.siege.finished ? name(r.winner)+' защищает столицу!' :
+      r.winner<0 ? 'Без очка · заменяем вопрос' :
+      name(r.winner)+' берёт очко · '+(s.siege.number===1?'дальше выбирает защитник':'дальше случайная тема')
+  }
   return `<h3 class="outcome">${title}</h3>
     <div class="accuracy ${aiming?'compact':''}">
       <svg viewBox="-101 -101 202 202" role="img" aria-label="Точность ответов. Чем ближе к центру, тем точнее">
@@ -104,4 +114,36 @@ export function diagram(which) {
     a+arrow+b+'<circle cx="140" cy="49" r="8" fill="#f2fcff"/><path d="M65 70Q140 100 215 70l-12-3m12 3-7 10" stroke="#7be0ff"/>'
   ]
   return `<svg class="tactic" viewBox="0 0 280 98" fill="none" stroke="#ffdf81" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${shapes[which]}</svg>`
+}
+
+export function seriesPanel(s,name) {
+  const [a,b]=s.duel
+  const {score,number,finished,abandoned}=s.siege
+  const side=(id,i)=>`<div>${name(id)}<small>${i?'Защита':'Атака'}</small></div>`
+  return `<div class="series">
+    <small>Штурм столицы · ${finished||abandoned?'итог':'вопрос '+number+' из 3'}</small>
+    <div>${side(a,0)}<b>${score[0]} : ${score[1]}</b>${side(b,1)}</div>
+  </div>`
+}
+
+export function paintingPanel(s,me,{esc,timer,icon,name}) {
+  const {question:q,result:r}=s
+  const spec=!s.duel.includes(me), done=s.done.includes(me)
+  const image=(file,alt)=>`<img draggable="false" alt="${alt}" src="media/v1/art/${file}.jpg">`
+  const artwork=id=>image(id+'_s','Картина')
+  const lead=q.fragment ? image(q.fragment,'Фрагмент') : q.image ? artwork(q.image) : ''
+  const caption={title:'Название',author:'Художник',find:'Выбор картины',fragment:'Фрагмент'}[q.art]
+  const choices=q.options.map((a,i)=>`<button class="secondary" data-option="${i}" ${done||spec?'disabled':''}>
+    ${q.pictures?artwork(q.pictures[i]):''}<span>${esc(a)}</span></button>`).join('')
+  const status=done ? '<span id="accepted">Ответ принят</span>':spec ? 'Ты наблюдаешь за дуэлью':''
+  const solution=r && `<div class="paintingSolution">
+    ${artwork(q.image ?? q.pictures[q.options.indexOf(r.answer)])}
+    <div><h3>${icon('check')}${q.pictures?'Картина '+esc(r.answer):esc(r.answer)}</h3>
+      <p>${esc(r.label)}</p>${results(s,{name,esc})}</div>
+    </div>`
+  return `<article class="panel painting"><small>Живопись · ${caption}</small>${timer}
+    <h2>${esc(q.text)}</h2>
+    ${solution || `<div class="paintingGrid ${q.art}">${lead}
+        <div class="options">${choices}</div></div><div class="artStatus">${status}</div>`}
+  </article>`
 }
